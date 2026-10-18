@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db';
+import { notStory } from '@/lib/stories';
 import {
   affects,
   baselineExplanation,
@@ -90,7 +91,7 @@ function socialCte(includeProfile: boolean): string {
       -- Stories are left out for all three accounts. A story is read once, at
       -- whatever age it has that day, so its views are not comparable with a
       -- post's, and counting 22 stories as posts would triple a week's total.
-      WHERE p.format IS DISTINCT FROM 'story'`;
+      WHERE ${notStory()}`;
   const profile = `
       UNION ALL
       SELECT p.id, p.platform, p.format, p.caption, p.thumbnail_url, p.permalink, p.published_at,

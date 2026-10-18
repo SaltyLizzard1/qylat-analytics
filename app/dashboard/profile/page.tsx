@@ -217,7 +217,7 @@ export default async function ProfilePage({
         meta={[
           { label: 'Last collection', value: shortDateTime(latest.collected_at as string) },
           { label: 'Sources read', value: `${3 - failed.length} of 3` },
-          { label: 'Posts stored', value: String(posts.length) },
+          { label: 'Posts stored', value: String(posts[0]?.kind_total ?? 0) },
         ]}
       />
 
@@ -310,7 +310,7 @@ export default async function ProfilePage({
         title="Stories"
         description={
           stories.length > STORIES_SHOWN
-            ? `The ${STORIES_SHOWN} newest of ${stories.length} stored. Stories appear only in the Content Library.`
+            ? `The ${STORIES_SHOWN} newest of ${stories[0]?.kind_total ?? stories.length} stored. Stories appear only in the Content Library.`
             : 'Stories appear only in the Content Library.'
         }
       >

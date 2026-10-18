@@ -7,6 +7,7 @@ import {
   type TimeWindow,
   type Period as DashboardPeriod,
 } from '@/lib/period';
+import { notStory } from '@/lib/stories';
 
 /**
  * Every dashboard query lives here.
@@ -36,6 +37,11 @@ import {
  *    returns cover photo and profile picture changes through the posts edge,
  *    and they were 8 of the first 26 Facebook rows. See facebookPageUpdate in
  *    lib/meta.ts. Only the admin Page updates filter reads the table.
+ *
+ * 5. Anything that counts, ranks or benchmarks posts leaves stories out with
+ *    notStory() from lib/stories.ts, as the Overview does. A story is read
+ *    once while live and gets a fraction of a post's views, so counted with
+ *    posts it lowered medians and made the same figure differ between pages.
  */
 
 /** Latest metrics snapshot per post, joined to its post row. */
@@ -169,13 +175,13 @@ export async function getSplits(w?: TimeWindow | null): Promise<{
     ${LATEST}
     SELECT p.platform AS key, COALESCE(SUM(l.views), 0)::int AS value
     FROM content_posts p JOIN latest l ON l.post_id = p.id
-    WHERE TRUE ${windowSql(w ?? null, 'p.published_at')}
+    WHERE ${notStory()} ${windowSql(w ?? null, 'p.published_at')}
     GROUP BY p.platform HAVING SUM(l.views) > 0 ORDER BY value DESC
   `);
 
   const byFormat = await sql(`
     SELECT format AS key, COUNT(*)::int AS value
-    FROM content_posts WHERE format IS NOT NULL ${windowSql(w ?? null, 'published_at')}
+    FROM content_posts WHERE format IS NOT NULL AND ${notStory(null)} ${windowSql(w ?? null, 'published_at')}
     GROUP BY format ORDER BY value DESC
   `);
 
@@ -222,7 +228,7 @@ export async function getLeaderboard(limit = 30, w?: TimeWindow | null): Promise
       p.content_theme, p.thumbnail_url,
       l.views, l.reach, l.engagement, l.likes, l.comments, l.saves, l.shares
     FROM content_posts p JOIN latest l ON l.post_id = p.id
-    WHERE TRUE ${windowSql(w ?? null, 'p.published_at')}
+    WHERE ${notStory()} ${windowSql(w ?? null, 'p.published_at')}
     ORDER BY l.views DESC NULLS LAST, p.published_at DESC
     LIMIT ${Number(limit)}
   `);
@@ -250,7 +256,7 @@ export async function getPlatformMedians(w?: TimeWindow | null): Promise<Record<
     -- A story is seen by one sync at whatever age it happens to have, and its
     -- views are not comparable with a feed post's, so it stays out of the
     -- benchmark every post is judged against.
-    WHERE p.format IS DISTINCT FROM 'story' ${windowSql(w ?? null, 'p.published_at')}
+    WHERE ${notStory()} ${windowSql(w ?? null, 'p.published_at')}
     GROUP BY p.platform
   `);
 
@@ -279,7 +285,7 @@ export async function getPlatformComparison(w?: TimeWindow | null): Promise<Row[
   return sql(`
     ${LATEST},
     used AS (
-      SELECT DISTINCT platform FROM content_posts
+      SELECT DISTINCT platform FROM content_posts p WHERE ${notStory()}
       UNION
       SELECT DISTINCT platform FROM links
     ),
@@ -292,7 +298,7 @@ export async function getPlatformComparison(w?: TimeWindow | null): Promise<Row[
         COALESCE(SUM(l.engagement), 0)::int    AS engagement,
         COALESCE(SUM(l.reach), 0)::int         AS reach
       FROM content_posts p JOIN latest l ON l.post_id = p.id
-      WHERE TRUE ${windowSql(w ?? null, 'p.published_at')}
+      WHERE ${notStory()} ${windowSql(w ?? null, 'p.published_at')}
       GROUP BY p.platform
     )
     SELECT
@@ -351,7 +357,7 @@ export async function getThemePerformance(w?: TimeWindow | null): Promise<Row[]>
              COALESCE(SUM(l.views), 0)::int AS views,
              COALESCE(SUM(l.engagement), 0)::int AS engagement
       FROM content_posts p JOIN latest l ON l.post_id = p.id
-      WHERE p.content_theme IS NOT NULL AND p.content_theme <> ''
+      WHERE p.content_theme IS NOT NULL AND p.content_theme <> '' AND ${notStory()}
         ${windowSql(w ?? null, 'p.published_at')}
       GROUP BY p.content_theme
     ),
@@ -416,10 +422,10 @@ export async function getPillarMix(w?: TimeWindow | null): Promise<{ rows: Row[]
 
 /** How many posts still need a theme, for the empty state prompt. */
 export async function getUntaggedPostCount(): Promise<number> {
-  const rows = await sql`
-    SELECT COUNT(*)::int AS n FROM content_posts
-    WHERE content_theme IS NULL OR content_theme = ''
-  `;
+  const rows = await sql(`
+    SELECT COUNT(*)::int AS n FROM content_posts p
+    WHERE (p.content_theme IS NULL OR p.content_theme = '') AND ${notStory()}
+  `);
   return (rows[0]?.n as number) ?? 0;
 }
 
@@ -448,17 +454,20 @@ export type PostFilter = 'all' | 'untagged' | 'tagged' | 'updates';
  * content_posts: it lists the cover and profile photo changes Facebook
  * returned as posts, with the reason it gave, so they are seen rather than
  * silently kept out of every figure.
+ *
+ * Stories are not listed, so none can be tagged. A tagged story would enter
+ * the theme figures, which count posts only.
  */
 export async function getPostsForTagging(filter: PostFilter = 'all'): Promise<Row[]> {
   const source = filter === 'updates' ? 'posts' : 'content_posts';
   const where =
     filter === 'untagged'
-      ? `WHERE p.content_theme IS NULL OR p.content_theme = ''`
+      ? `WHERE (p.content_theme IS NULL OR p.content_theme = '') AND ${notStory()}`
       : filter === 'tagged'
-        ? `WHERE p.content_theme IS NOT NULL AND p.content_theme <> ''`
+        ? `WHERE p.content_theme IS NOT NULL AND p.content_theme <> '' AND ${notStory()}`
         : filter === 'updates'
           ? `WHERE p.page_update IS NOT NULL`
-          : '';
+          : `WHERE ${notStory()}`;
   const pageUpdate = filter === 'updates' ? 'p.page_update,' : 'NULL::text AS page_update,';
 
   return sql(`
@@ -472,23 +481,29 @@ export async function getPostsForTagging(filter: PostFilter = 'all'): Promise<Ro
   `);
 }
 
-/** Counts for the filter tabs, so each one shows how much work is left. */
+/**
+ * Counts for the filter tabs, so each one shows how much work is left.
+ *
+ * Read from the same rows the list shows. Counting from posts once put "of
+ * 247" over a list of 161, because posts also holds stories and the Facebook
+ * Profile, which the tagging list never shows.
+ */
 export async function getPostTagCounts(): Promise<{
   all: number;
   tagged: number;
   untagged: number;
   updates: number;
 }> {
-  const rows = await sql`
-    SELECT COUNT(*) FILTER (WHERE page_update IS NULL)::int AS all_posts,
-           COUNT(*) FILTER (WHERE page_update IS NULL
-                              AND content_theme IS NOT NULL AND content_theme <> '')::int AS tagged,
-           COUNT(*) FILTER (WHERE page_update IS NOT NULL)::int AS updates
-    FROM posts
-  `;
+  const rows = await sql(`
+    SELECT COUNT(*)::int AS all_posts,
+           COUNT(*) FILTER (WHERE p.content_theme IS NOT NULL AND p.content_theme <> '')::int AS tagged
+    FROM content_posts p
+    WHERE ${notStory()}
+  `);
+  const updateRows = await sql`SELECT COUNT(*)::int AS n FROM posts WHERE page_update IS NOT NULL`;
   const all = (rows[0]?.all_posts as number) ?? 0;
   const tagged = (rows[0]?.tagged as number) ?? 0;
-  const updates = (rows[0]?.updates as number) ?? 0;
+  const updates = (updateRows[0]?.n as number) ?? 0;
   return { all, tagged, untagged: all - tagged, updates };
 }
 
@@ -677,7 +692,7 @@ export async function getThemeFollowerAttribution(lookaheadDays = 2): Promise<Ro
       SELECT p.content_theme AS theme, p.published_at::date AS day
       FROM content_posts p
       WHERE p.content_theme IS NOT NULL AND p.content_theme <> ''
-        AND p.published_at IS NOT NULL
+        AND p.published_at IS NOT NULL AND ${notStory()}
     ),
     windows AS (
       SELECT DISTINCT t.theme, (t.day + o.offs) AS day
@@ -699,7 +714,7 @@ export async function getThemeFollowerAttribution(lookaheadDays = 2): Promise<Ro
              COUNT(*)::int                    AS posts,
              COALESCE(SUM(l.views), 0)::int   AS views
       FROM content_posts p JOIN latest l ON l.post_id = p.id
-      WHERE p.content_theme IS NOT NULL AND p.content_theme <> ''
+      WHERE p.content_theme IS NOT NULL AND p.content_theme <> '' AND ${notStory()}
       GROUP BY p.content_theme
     )
     SELECT ps.theme, ps.posts, ps.views,
@@ -725,7 +740,7 @@ export async function getWeeklyGrowthOverlap(w?: TimeWindow | null): Promise<Row
              COUNT(*)::int                  AS posts,
              COALESCE(SUM(l.views), 0)::int AS views
       FROM content_posts p JOIN latest l ON l.post_id = p.id
-      WHERE p.published_at IS NOT NULL ${windowSql(w ?? null, 'p.published_at')}
+      WHERE p.published_at IS NOT NULL AND ${notStory()} ${windowSql(w ?? null, 'p.published_at')}
       GROUP BY 1
     ),
     fol AS (

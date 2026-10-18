@@ -35,6 +35,15 @@ export async function setPostTheme(
   }
 
   try {
+    // A story is never tagged: theme figures count posts only. Clearing one
+    // is still allowed, so a tag set before this rule can be removed.
+    const found = await sql`SELECT format FROM posts WHERE id = ${postId}`;
+    if (found.length === 0) {
+      return { status: 'error', message: 'Post not found.' };
+    }
+    if (theme && found[0].format === 'story') {
+      return { status: 'error', message: 'Stories are not tagged: they are not counted as posts.' };
+    }
     const rows = await sql`
       UPDATE posts SET content_theme = ${theme} WHERE id = ${postId} RETURNING id
     `;
