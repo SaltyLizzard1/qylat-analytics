@@ -10,7 +10,9 @@ import {
 import { PageHeader, Panel, PairedTrend, Empty, StatTile, Disclosure } from '@/components/charts';
 import { StatusBadge, StatusLegend } from '@/components/status';
 import { growthStatus } from '@/lib/status';
-import { getUncertainBaseline, includesOpeningStep } from '@/lib/baseline';
+import { includesOpeningStep } from '@/lib/baseline';
+import { getAccountFollowers } from '@/lib/follower-store';
+import { signed } from '@/lib/followers';
 import { ReportedGainsNote } from '@/components/baseline';
 import { C, SERIES, compact, full, platformColor, shortDate } from '@/lib/theme';
 
@@ -26,16 +28,18 @@ export default async function GrowthPage({
   searchParams: Promise<{ period?: string; compare?: string }>;
 }) {
   const period = parsePeriod(await searchParams);
-  const [themes, weekly, untagged, signal, uncertain] = await Promise.all([
+  const [themes, weekly, untagged, signal, account] = await Promise.all([
     getThemeFollowerAttribution(LOOKAHEAD_DAYS),
     getWeeklyGrowthOverlap(period),
     getUntaggedPostCount(),
     getFollowerSignalStrength(),
-    // This page draws Instagram's reported daily gains. The shared rule in
-    // lib/baseline.ts decides whether they carry an uncertain opening step.
-    getUncertainBaseline(GROWTH_PLATFORM),
+    // The follower figures for the selected period, read the same way the
+    // Overview and Audience read them. `signal` above is all time and is
+    // used only by the theme table, which is all time too and says so.
+    getAccountFollowers(GROWTH_PLATFORM, period),
   ]);
-  const openingStep = includesOpeningStep(uncertain, period) ? uncertain : null;
+  const openingStep = includesOpeningStep(account.uncertain, period) ? account.uncertain : null;
+  const { net, reported } = account;
 
   const postPoints = weekly.map((r) => ({
     label: shortDate(r.week as string),
@@ -47,7 +51,8 @@ export default async function GrowthPage({
   }));
 
   const weeks = weekly.length;
-  const growth = growthStatus(signal.total, signal.days || 0);
+  // Days the platform reported a figure for, not days that happened to have a gain.
+  const growth = reported ? growthStatus(reported.gained, reported.days) : null;
 
   return (
     <div className="space-y-5">
@@ -56,7 +61,7 @@ export default async function GrowthPage({
         meta={[
           { label: 'Account', value: 'Instagram only' },
           { label: 'Weeks of overlap', value: String(weeks) },
-          { label: 'Days with a gain', value: String(signal.days) },
+          { label: 'Days with a gain', value: reported ? `${reported.daysWithGain} of ${reported.days}` : '--' },
         ]}
       />
 
@@ -73,12 +78,28 @@ export default async function GrowthPage({
         <StatusLegend />
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatTile
           size="hero"
-          label="New followers"
-          value={full(signal.total)}
-          sub={`across ${signal.days} days with any gain`}
+          label="Net change in followers"
+          value={net ? signed(net.delta) : 'Not known'}
+          sub={
+            net
+              ? `${full(net.from.followers)} on ${shortDate(net.from.recorded_on)} to ${full(net.to.followers)} on ${shortDate(
+                  net.to.recorded_on
+                )}, unfollows taken off`
+              : 'Needs two totals inside this window'
+          }
+        />
+        <StatTile
+          size="hero"
+          label="New followers, as reported"
+          value={reported ? full(reported.gained) : 'Not reported'}
+          sub={
+            reported
+              ? `Daily figures from Meta, a gain on ${reported.daysWithGain} of ${reported.days} days, before unfollows`
+              : 'No daily figures in this window'
+          }
           status={growth}
         />
         <StatTile
@@ -199,7 +220,7 @@ export default async function GrowthPage({
         )}
 
         <Disclosure
-          summary={`Attribution, not causation: ${signal.total} follower events across ${signal.days} days`}
+          summary={`Attribution, not causation: ${signal.total} follower events across ${signal.days} days, all time`}
         >
           A follower who arrives the day after a reel may have come from that reel, from a story,
           from a search, or from someone else sharing you. Days are counted once per theme, so two

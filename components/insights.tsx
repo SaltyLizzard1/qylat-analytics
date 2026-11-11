@@ -3,6 +3,7 @@ import { InfoTip } from '@/components/InfoTip';
 import { ReadAge } from '@/components/freshness';
 import { BaselineChip } from '@/components/baseline';
 import { changeLabel } from '@/lib/baseline';
+import { signed } from '@/lib/followers';
 import { ChartEmpty, PlatformChip, PostPicture, SampleChip } from '@/components/overview';
 import { THRESHOLDS } from '@/lib/status';
 import type { FormatAtAge } from '@/lib/cohort';
@@ -103,7 +104,7 @@ export function AudienceStrip({
               <div className="flex items-center justify-between gap-2">
                 <PlatformChip platform={a.platform}>{platformLabel(a.platform)} followers</PlatformChip>
                 <InfoTip
-                  text={a.baseline ? a.baseline.explanation : `Followers gained in the window: ${a.gainedHow}.`}
+                  text={a.baseline ? a.baseline.explanation : followerTip(a)}
                   about={`${platformLabel(a.platform)} followers`}
                 />
               </div>
@@ -122,19 +123,23 @@ export function AudienceStrip({
                   <p className="text-xs mt-1" style={{ color: C.muted }}>
                     {a.baseline?.change ? (
                       <span style={{ color: C.text, fontWeight: 600 }}>{changeLabel(a.baseline.change)}</span>
-                    ) : a.gained === null ? (
-                      'Change in this window not known'
+                    ) : a.net === null ? (
+                      'Net change in this window not known'
                     ) : (
                       <>
                         <span className="tabular-nums" style={{ color: C.text, fontWeight: 600 }}>
-                          {a.gained > 0 ? '+' : ''}
-                          {full(a.gained)}
+                          {signed(a.net.delta)}
                         </span>{' '}
-                        in this window
+                        net since {shortDate(a.net.from.recorded_on)}
                       </>
                     )}
                     {a.latest ? `. Read ${shortDate(a.latest.recorded_on)}` : ''}
                   </p>
+                  {a.reported && (
+                    <p className="text-xs" style={{ color: C.muted }}>
+                      <span className="tabular-nums">{full(a.reported.gained)}</span> new reported by Meta, before unfollows
+                    </p>
+                  )}
                 </div>
                 {trend ? (
                   <div className="flex flex-col items-end gap-0.5" style={{ flexShrink: 0 }}>
@@ -172,6 +177,24 @@ export function AudienceStrip({
       </div>
     </section>
   );
+}
+
+/**
+ * What the two follower figures in a cell are, in words. The definitions are
+ * in lib/followers.ts and are the same on Audience and Growth.
+ */
+function followerTip(a: FollowerSeries): string {
+  const net = a.net
+    ? `Net change is the last total in this window minus the first: ${full(a.net.from.followers)} on ${shortDate(
+        a.net.from.recorded_on
+      )} to ${full(a.net.to.followers)} on ${shortDate(a.net.to.recorded_on)}. Unfollows are already taken off.`
+    : 'Net change needs two totals inside the window, and this window holds fewer.';
+  const reported = a.reported
+    ? ` Separately, Meta reported ${full(a.reported.gained)} new followers across ${a.reported.days} days, ${shortDate(
+        a.reported.from
+      )} to ${shortDate(a.reported.to)}. That counts people who followed and takes nothing off for people who left.`
+    : ' This account reports no daily gains, so the net change is the only figure.';
+  return `${net}${reported}${a.gapNote ? ` ${a.gapNote}` : ''}`;
 }
 
 /** The first line of a caption, cut by code point so an emoji is never split. */

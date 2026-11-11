@@ -1,17 +1,10 @@
 import Link from 'next/link';
 import { parsePeriod, type PeriodParams } from '@/lib/period';
 import { PeriodPicker } from '@/components/PeriodPicker';
-import { getLatestAudience, getWeeklyFollowerGains, getFollowerSignalStrength } from '@/lib/queries';
-import {
-  affects,
-  getFollowerTotals,
-  getUncertainBaseline,
-  includesOpeningStep,
-  includesReading,
-  supportedTotals,
-  type Total,
-  type UncertainBaseline,
-} from '@/lib/baseline';
+import { getLatestAudience, getWeeklyFollowerGains } from '@/lib/queries';
+import { includesOpeningStep, includesReading } from '@/lib/baseline';
+import { getAccountFollowers, type AccountFollowers } from '@/lib/follower-store';
+import { gapSentence, signed } from '@/lib/followers';
 import { BaselineNote, ReportedGainsNote } from '@/components/baseline';
 import {
   StatTile,
@@ -21,6 +14,7 @@ import {
   SectionHeading,
   PageHeader,
   Disclosure,
+  Note,
 } from '@/components/charts';
 import { C, full, platformColor, platformLabel, shortDate } from '@/lib/theme';
 import { BackLink } from '@/components/overview';
@@ -69,15 +63,15 @@ export default async function AudiencePage({
   // YouTube gets its pair of charts once a subscriber total or a video is stored.
   const tracked = (await getActivePlatforms()).includes('youtube') ? [...TRACKED, YOUTUBE] : [...TRACKED];
   const ytAnalytics = tracked.some((t) => t.platform === 'youtube') ? await getWindowAnalytics(period) : null;
-  const [latest, signal, ...series] = await Promise.all([
+  // One read per account through lib/follower-store.ts: the same net change
+  // and the same reported gains the Overview and Growth state.
+  const [latest, accounts, weeklyGains] = await Promise.all([
     getLatestAudience(),
-    getFollowerSignalStrength(),
-    ...tracked.flatMap((t) => [
-      getFollowerTotals(t.platform, period),
-      getWeeklyFollowerGains(t.platform, period),
-      getUncertainBaseline(t.platform),
-    ]),
+    Promise.all(tracked.map((t) => getAccountFollowers(t.platform, period))),
+    Promise.all(tracked.map((t) => getWeeklyFollowerGains(t.platform, period))),
   ]);
+  const instagram = accounts.find((a) => a.platform === 'instagram') ?? null;
+  const igReported = instagram?.reported ?? null;
 
   /**
    * The most recent snapshot across every account. getLatestAudience returns one
@@ -128,14 +122,15 @@ export default async function AudiencePage({
       )}
 
       {tracked.map((t, i) => {
-        const stored = series[i * 3] as Total[];
-        const gains = series[i * 3 + 1] as Record<string, unknown>[];
+        const account: AccountFollowers = accounts[i];
+        const gains = weeklyGains[i] as Record<string, unknown>[];
         // The shared rule: an uncertain opening total is named and not drawn,
         // and the platform's reported gains are labelled as reported.
-        const uncertain = series[i * 3 + 2] as UncertainBaseline | null;
-        const affected = affects(uncertain, period) ? uncertain : null;
-        const { points: totals, change } = supportedTotals(stored, affected);
-        const totalPoints = totals.map((r) => ({
+        const affected = account.uncertain;
+        const change = account.net;
+        const { net, reported } = account;
+        const gap = gapSentence(account);
+        const totalPoints = account.points.map((r) => ({
           label: shortDate(r.recorded_on),
           value: r.followers,
         }));
@@ -147,6 +142,32 @@ export default async function AudiencePage({
         return (
           <div key={t.platform} id={t.platform} className="space-y-5">
             <SectionHeading note={period.label}>{t.name}</SectionHeading>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <StatTile
+                label="Net change in followers"
+                value={net ? signed(net.delta) : 'Not known'}
+                sub={
+                  net
+                    ? `${full(net.from.followers)} on ${shortDate(net.from.recorded_on)} to ${full(net.to.followers)} on ${shortDate(
+                        net.to.recorded_on
+                      )}, unfollows taken off`
+                    : 'Needs two totals inside this window'
+                }
+              />
+              <StatTile
+                label="New followers, as reported"
+                value={reported ? full(reported.gained) : 'Not reported'}
+                sub={
+                  reported
+                    ? `Daily figures from Meta across ${reported.days} days, ${shortDate(reported.from)} to ${shortDate(
+                        reported.to
+                      )}, before unfollows`
+                    : 'This account gives no daily gains'
+                }
+              />
+            </div>
+            {gap && <Note>{gap}</Note>}
 
             <Panel
               title={`${t.name} followers over time`}
@@ -182,12 +203,16 @@ export default async function AudiencePage({
 
       <Panel
         title="No theme correlation yet"
-        description={`Instagram reported ${signal.total} new followers across ${signal.days} days. Too few events to split across themes without inventing a pattern.`}
+        description={
+          igReported
+            ? `In this window Instagram reported ${igReported.gained} new followers, on ${igReported.daysWithGain} of ${igReported.days} days. Too few events to split across themes without inventing a pattern.`
+            : 'Instagram reported no daily follower figures in this window, so there is nothing to split across themes.'
+        }
         detail={{
           summary: 'What it would take, and the account this page cannot see',
           children: (
             <>
-              Splitting {signal.total} follower events across content themes would be fitting a
+              Splitting {igReported ? igReported.gained : 'so few'} follower events across content themes would be fitting a
               story to a handful of events, and you would make content decisions on noise. The
               snapshots are being recorded now so the question becomes answerable later, once
               follower events outnumber themes by enough to tell them apart.

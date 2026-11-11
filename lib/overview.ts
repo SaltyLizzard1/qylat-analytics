@@ -1,14 +1,7 @@
 import { sql } from '@/lib/db';
-import {
-  affects,
-  baselineExplanation,
-  getFollowerTotals,
-  getUncertainBaseline,
-  includesOpeningStep,
-  supportedTotals,
-  type SupportedChange,
-  type UncertainBaseline,
-} from '@/lib/baseline';
+import { baselineExplanation, includesOpeningStep, type SupportedChange, type UncertainBaseline } from '@/lib/baseline';
+import { getAccountFollowers } from '@/lib/follower-store';
+import { gapSentence, type NetChange, type ReportedGains } from '@/lib/followers';
 import { DASHBOARD_TZ, applyPeriod, windowExpr, windowDateExpr, type Period, type TimeWindow } from '@/lib/period';
 
 /**
@@ -263,30 +256,37 @@ export type FollowerSeries = {
   /** Follower totals inside the window, oldest first. */
   points: { recorded_on: string; followers: number }[];
   /**
-   * Followers gained inside the window, where the account reports it or two
-   * exact totals bracket it. Null when neither exists, which is unknown, not
-   * zero.
+   * Net change: the last total inside the window minus the first, unfollows
+   * included. Null when the window holds fewer than two totals, which is
+   * unknown, not zero. This is the headline on every page.
    */
-  gained: number | null;
-  gainedHow: string;
+  net: NetChange | null;
+  /**
+   * New followers as the platform reported them day by day. Gross, and a
+   * different measurement from the net change, so it is always shown labelled
+   * as reported and never as the headline.
+   */
+  reported: ReportedGains | null;
+  /** Why the two differ, for the information button. Empty when they agree or one is missing. */
+  gapNote: string;
   /**
    * Set when the window is affected by an uncertain opening total, by the
-   * rule in lib/baseline.ts. `points` then leaves that reading out, `gained`
-   * is the change between recorded totals, and `change` says what it runs
-   * from. `reported` is what the platform's own daily gains add up to in the
-   * window, kept apart and never used as the headline.
+   * rule in lib/baseline.ts. `points` then leaves that reading out and
+   * `change` says what the net change runs from.
    */
   baseline: {
     uncertain: UncertainBaseline;
     change: SupportedChange | null;
-    reported: number | null;
     explanation: string;
   } | null;
 };
 
-/** Follower totals for the three accounts. Each account's figure names its own platform in the query. */
+/**
+ * Follower figures for the accounts, each read through lib/follower-store.ts
+ * so the Overview states the same net change and the same reported gains as
+ * Audience and Growth. Each account's figure names its own platform in the query.
+ */
 export async function getFollowerSeries(period: TimeWindow): Promise<FollowerSeries[]> {
-  const inWindow = windowDateExpr(period, 'recorded_on');
   const out: FollowerSeries[] = [];
   for (const platform of SOCIAL_PLATFORMS) {
     const latest = await sql(
@@ -294,49 +294,7 @@ export async function getFollowerSeries(period: TimeWindow): Promise<FollowerSer
        WHERE platform = $1 AND followers IS NOT NULL ORDER BY recorded_on DESC LIMIT 1`,
       [platform]
     );
-    const uncertain = await getUncertainBaseline(platform);
-    const affected = affects(uncertain, period);
-    const stored = await getFollowerTotals(platform, period);
-    const { points, change } = supportedTotals(stored, affected ? uncertain : null);
-
-    let gained: number | null = null;
-    let gainedHow = 'No gain figure for this window';
-    let reported: number | null = null;
-    if (affected) {
-      // The headline is the change between recorded totals. The platform's
-      // reported gains are read too, and only ever shown labelled as such.
-      const g = await sql(
-        `SELECT SUM(new_followers)::int AS gained, COUNT(new_followers)::int AS days FROM audience_snapshots
-         WHERE platform = $1 AND new_followers IS NOT NULL AND ${inWindow}`,
-        [platform]
-      );
-      if (Number(g[0]?.days) > 0) reported = Number(g[0].gained);
-      gained = change ? change.delta : null;
-      gainedHow = change
-        ? `change between the totals recorded on ${change.from.recorded_on} and ${change.to.recorded_on}`
-        : 'Not enough recorded totals after the uncertain first reading in this window';
-    } else if (platform === 'facebook-personal') {
-      // No daily gains exist for the profile. Two totals inside the window
-      // give the change between them, over however many days separate them.
-      if (points.length >= 2) {
-        const first = points[0];
-        const last = points[points.length - 1];
-        gained = Number(last.followers) - Number(first.followers);
-        gainedHow = `change between the totals read on ${first.recorded_on} and ${last.recorded_on}`;
-      } else {
-        gainedHow = 'Needs two readings inside the window';
-      }
-    } else {
-      const g = await sql(
-        `SELECT SUM(new_followers)::int AS gained, COUNT(new_followers)::int AS days FROM audience_snapshots
-         WHERE platform = $1 AND new_followers IS NOT NULL AND ${inWindow}`,
-        [platform]
-      );
-      if (Number(g[0]?.days) > 0) {
-        gained = Number(g[0].gained);
-        gainedHow = `daily gains reported by the platform, ${g[0].days} days`;
-      }
-    }
+    const f = await getAccountFollowers(platform, period);
 
     out.push({
       platform,
@@ -347,18 +305,18 @@ export async function getFollowerSeries(period: TimeWindow): Promise<FollowerSer
             source: latest[0].source as string,
           }
         : null,
-      points,
-      gained,
-      gainedHow,
-      baseline: affected
+      points: f.points,
+      net: f.net,
+      reported: f.reported,
+      gapNote: gapSentence(f),
+      baseline: f.uncertain
         ? {
-            uncertain,
-            change,
-            reported,
-            explanation: `${baselineExplanation(uncertain)}${
-              reported !== null
-                ? ` In this window those reported daily figures add up to ${reported}${
-                    includesOpeningStep(uncertain, period) ? ', which includes that step' : ''
+            uncertain: f.uncertain,
+            change: f.net,
+            explanation: `${baselineExplanation(f.uncertain)}${
+              f.reported
+                ? ` In this window those reported daily figures add up to ${f.reported.gained}${
+                    includesOpeningStep(f.uncertain, period) ? ', which includes that step' : ''
                   }.`
                 : ''
             }`,

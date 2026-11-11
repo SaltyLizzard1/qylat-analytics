@@ -134,7 +134,10 @@ export const THRESHOLDS = {
   /** Share of synced posts still missing a content theme. */
   untaggedShare: { warning: 0.25, bad: 0.75 },
 
-  /** New followers over the recorded window. */
+  /**
+   * New followers per 30 days. A shorter or longer window is scaled to this
+   * rate before it is compared, so 8 in a week is not judged as 8 in a month.
+   */
   followerGrowth: { good: 30, warning: 10 },
 
   /**
@@ -385,15 +388,20 @@ export function trendStatus(
   };
 }
 
-/** Follower growth over the recorded window. */
+/**
+ * Reported new followers, as a rate per 30 days. `days` is the number of
+ * days the platform reported a figure for, zero days included. Under a week of
+ * figures there is no status.
+ */
 export function growthStatus(gained: number | null, days: number): Status | null {
   if (days < 7) return null;
   const value = gained ?? 0;
-  const l = level(value, THRESHOLDS.followerGrowth.good, THRESHOLDS.followerGrowth.warning);
+  const per30 = (value * 30) / days;
+  const l = level(per30, THRESHOLDS.followerGrowth.good, THRESHOLDS.followerGrowth.warning);
   return {
     level: l,
     label: LEVEL_LABEL[l],
     shortLabel: LEVEL_SHORT[l],
-    reason: `${value} new followers over ${days} days`,
+    reason: `${value} new followers reported over ${days} days, ${Math.round(per30)} per 30 days`,
   };
 }
