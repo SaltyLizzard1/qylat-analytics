@@ -200,6 +200,10 @@ function RecentRow({ p, max24 }: { p: RecentPost; max24: number }) {
         </div>
       </div>
 
+      {p.format === 'story' ? (
+        <StoryFigures p={p} />
+      ) : (
+      <>
       <div className="grid grid-cols-3 gap-x-4 gap-y-2 items-end" style={{ flex: '1 1 300px' }}>
         <div className="col-span-3">
           {reached24 && p.views_24h !== null ? (
@@ -256,7 +260,36 @@ function RecentRow({ p, max24 }: { p: RecentPost; max24: number }) {
           )}
         </div>
       </div>
+      </>
+      )}
     </li>
+  );
+}
+
+/**
+ * A story's figures. Meta returns a story only while it is live, so the sync
+ * reads it once, at whatever age it has then, and never again. Its figure is
+ * labelled at first read with that age, and it is never judged against peers.
+ */
+function StoryFigures({ p }: { p: RecentPost }) {
+  const age = p.read_age_hours === null ? null : ageLabel(p.read_age_hours);
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2" style={{ flex: '1 1 520px' }}>
+      <Small
+        label={age ? `Views at first read, ${age}` : 'Views at first read'}
+        value={compact(p.views)}
+        title="Read once while the story was live. Not comparable with a post's views at 24 or 72 hours."
+      />
+      <Small label="Eng. rate" value={pct(p.engagement, p.views)} />
+      <div style={{ textAlign: 'right' }}>
+        <p style={{ ...EYEBROW, fontSize: '0.8125rem' }} className="mb-1">
+          Versus peers
+        </p>
+        <span className="text-xs" style={{ color: C.muted }}>
+          Stories are not judged
+        </span>
+      </div>
+    </div>
   );
 }
 

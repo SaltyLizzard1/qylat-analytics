@@ -119,7 +119,9 @@ CREATE TABLE IF NOT EXISTS posts (
   link_slug          VARCHAR(50)  REFERENCES links(slug),  -- the /go/ link used for this post
   last_synced_at     TIMESTAMPTZ,
   created_at         TIMESTAMPTZ  DEFAULT NOW(),
-  page_update        TEXT                          -- set when Facebook returned a cover or profile photo change as a post; the reason it gave
+  page_update        TEXT,                         -- set when Facebook returned a cover or profile photo change as a post; the reason it gave
+  title              TEXT,                         -- present in production, read 2026-10-18; no code on main writes it
+  duration_seconds   INTEGER                       -- present in production, read 2026-10-18; no code on main writes it
 );
 
 CREATE INDEX IF NOT EXISTS posts_platform_idx     ON posts (platform);

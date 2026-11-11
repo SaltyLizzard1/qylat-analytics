@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db';
+import { notStory } from '@/lib/stories';
 import { SOCIAL_PLATFORMS, type PlatformFilter, type SocialPlatform } from '@/lib/overview';
 import type { Evidence } from '@/lib/automatch';
 import type { TimeWindow } from '@/lib/period';
@@ -153,7 +154,7 @@ export async function getCopies(): Promise<Copy[]> {
            l.shares::float8 AS shares, 'lifetime' AS views_scope, 'lifetime' AS other_scope,
            ${iso('l.recorded_at')} AS read_at
     FROM content_posts p LEFT JOIN latest l ON l.post_id = p.id
-    WHERE p.format IS DISTINCT FROM 'story' AND p.published_at IS NOT NULL
+    WHERE ${notStory()} AND p.published_at IS NOT NULL
   `);
   const profile = (await hasProfileTables())
     ? await sql(`

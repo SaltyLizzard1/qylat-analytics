@@ -110,7 +110,12 @@ async function upsertPost(input: {
   return rows[0].id as number;
 }
 
-/** Writes one metrics snapshot for today, replacing an earlier run on the same day. */
+/**
+ * Writes one metrics snapshot for today, updating an earlier run on the same
+ * day. A figure the new read did not return keeps the earlier value: a story
+ * that expired, or insights withheld on a second run, once turned a good
+ * reading into null for good, because a story is never seen again.
+ */
 async function writeMetrics(
   postId: number,
   m: {
@@ -135,16 +140,18 @@ async function writeMetrics(
       ${m.likes}, ${m.comments}, ${m.saves}, ${m.shares}, ${m.profileVisits}, ${m.linkClicks}
     )
     ON CONFLICT (post_id, recorded_on) DO UPDATE SET
-      recorded_at    = NOW(),
-      views          = EXCLUDED.views,
-      reach          = EXCLUDED.reach,
-      engagement     = EXCLUDED.engagement,
-      likes          = EXCLUDED.likes,
-      comments       = EXCLUDED.comments,
-      saves          = EXCLUDED.saves,
-      shares         = EXCLUDED.shares,
-      profile_visits = EXCLUDED.profile_visits,
-      link_clicks    = EXCLUDED.link_clicks
+      -- The read time moves only with a new views figure, so a kept figure
+      -- never claims an age it was not read at.
+      recorded_at    = CASE WHEN EXCLUDED.views IS NOT NULL THEN NOW() ELSE post_metrics.recorded_at END,
+      views          = COALESCE(EXCLUDED.views,          post_metrics.views),
+      reach          = COALESCE(EXCLUDED.reach,          post_metrics.reach),
+      engagement     = COALESCE(EXCLUDED.engagement,     post_metrics.engagement),
+      likes          = COALESCE(EXCLUDED.likes,          post_metrics.likes),
+      comments       = COALESCE(EXCLUDED.comments,       post_metrics.comments),
+      saves          = COALESCE(EXCLUDED.saves,          post_metrics.saves),
+      shares         = COALESCE(EXCLUDED.shares,         post_metrics.shares),
+      profile_visits = COALESCE(EXCLUDED.profile_visits, post_metrics.profile_visits),
+      link_clicks    = COALESCE(EXCLUDED.link_clicks,    post_metrics.link_clicks)
   `;
 }
 

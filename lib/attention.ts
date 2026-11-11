@@ -1,5 +1,6 @@
 import { getUncertainBaseline, includesOpeningStep, reportedGainsDisclosure, type UncertainBaseline } from '@/lib/baseline';
 import { sql } from '@/lib/db';
+import { notStory } from '@/lib/stories';
 import {
   arrivalStatus,
   engagementStatus,
@@ -150,6 +151,7 @@ export async function getAttentionItems(period: Period): Promise<AttentionItem[]
     )
     SELECT p.platform, SUM(l.views)::int AS views, SUM(l.engagement)::int AS engagement
     FROM content_posts p JOIN latest l ON l.post_id = p.id
+    WHERE ${notStory()}
     GROUP BY p.platform
   `);
 
@@ -221,11 +223,12 @@ export async function getAttentionItems(period: Period): Promise<AttentionItem[]
   }
 
   // Untagged posts, which keep the theme views empty.
-  const tagging = await sql`
+  const tagging = await sql(`
     SELECT COUNT(*)::int AS total,
-           COUNT(*) FILTER (WHERE content_theme IS NULL OR content_theme = '')::int AS untagged
-    FROM content_posts
-  `;
+           COUNT(*) FILTER (WHERE p.content_theme IS NULL OR p.content_theme = '')::int AS untagged
+    FROM content_posts p
+    WHERE ${notStory()}
+  `);
   const tagStatus = taggingStatus(
     (tagging[0]?.untagged as number) ?? 0,
     (tagging[0]?.total as number) ?? 0

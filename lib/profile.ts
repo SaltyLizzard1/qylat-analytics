@@ -23,6 +23,8 @@ export type ProfilePost = {
   in_latest_library: boolean;
   library_at: string | null;
   figures: Record<string, ProfileFigure>;
+  /** How many rows of this kind are stored in all, whatever the limit returned. */
+  kind_total: number;
 };
 
 /** The most recent collections, newest first, with what failed in each. */
@@ -68,6 +70,9 @@ export async function getProfileAudienceFigures() {
  * The latest reading is taken per figure rather than per collection, so a
  * post that has left the 28 day library keeps its last library figures beside
  * newer timeline ones. `at` on each figure says when it was read.
+ *
+ * The limit applies to posts and stories separately. One shared limit let
+ * about two stories a day push older posts off the Posts panel and its count.
  */
 export async function getProfilePosts(limit = 120): Promise<ProfilePost[]> {
   const rows = await sql`
@@ -86,23 +91,30 @@ export async function getProfilePosts(limit = 120): Promise<ProfilePost[]> {
              ) AS figures
       FROM latest
       GROUP BY post_id
+    ),
+    ranked AS (
+      SELECT p.id, pp.kind, p.caption, pp.caption_complete, p.published_at, pp.published_label,
+             p.permalink,
+             COALESCE(
+               pp.last_library_collection =
+                 (SELECT MAX(id) FROM profile_collections WHERE library_status = 'ok'),
+               FALSE
+             ) AS in_latest_library,
+             lc.collected_at AS library_at,
+             COALESCE(f.figures, '{}'::jsonb) AS figures,
+             ROW_NUMBER() OVER (PARTITION BY pp.kind ORDER BY p.published_at DESC NULLS LAST, p.id DESC) AS rn,
+             COUNT(*) OVER (PARTITION BY pp.kind)::int AS kind_total
+      FROM posts p
+      JOIN profile_posts pp ON pp.post_id = p.id
+      LEFT JOIN profile_collections lc ON lc.id = pp.last_library_collection
+      LEFT JOIN figures f ON f.post_id = p.id
+      WHERE p.platform = 'facebook-personal'
     )
-    SELECT p.id, pp.kind, p.caption, pp.caption_complete, p.published_at, pp.published_label,
-           p.permalink,
-           COALESCE(
-             pp.last_library_collection =
-               (SELECT MAX(id) FROM profile_collections WHERE library_status = 'ok'),
-             FALSE
-           ) AS in_latest_library,
-           lc.collected_at AS library_at,
-           COALESCE(f.figures, '{}'::jsonb) AS figures
-    FROM posts p
-    JOIN profile_posts pp ON pp.post_id = p.id
-    LEFT JOIN profile_collections lc ON lc.id = pp.last_library_collection
-    LEFT JOIN figures f ON f.post_id = p.id
-    WHERE p.platform = 'facebook-personal'
-    ORDER BY p.published_at DESC NULLS LAST, p.id DESC
-    LIMIT ${limit}
+    SELECT id, kind, caption, caption_complete, published_at, published_label, permalink,
+           in_latest_library, library_at, figures, kind_total
+    FROM ranked
+    WHERE rn <= ${limit}
+    ORDER BY published_at DESC NULLS LAST, id DESC
   `;
   return rows as unknown as ProfilePost[];
 }

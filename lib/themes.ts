@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db';
 import { windowExpr, type TimeWindow } from '@/lib/period';
+import { notStory } from '@/lib/stories';
 
 /**
  * Reads for the Themes page: what still needs a tag, and how tagged posts did.
@@ -24,7 +25,7 @@ const UNTAGGED = `(p.content_theme IS NULL OR p.content_theme = '')`;
  * behind it. A story is read once at whatever age it has, and its views do
  * not compare with a post's.
  */
-const NOT_STORY = `p.format IS DISTINCT FROM 'story'`;
+const NOT_STORY = notStory();
 
 export type UntaggedPost = {
   id: number;
@@ -64,17 +65,13 @@ export async function getUntaggedInWindow(
   };
 }
 
-/**
- * Every untagged post ever synced, whatever the window. Stories are counted
- * apart, since the admin tagging screen lists them and this page does not.
- */
-export async function getUntaggedBacklog(): Promise<{ posts: number; stories: number }> {
+/** Every untagged post ever synced, whatever the window. Stories are never tagged, so never counted. */
+export async function getUntaggedBacklog(): Promise<{ posts: number }> {
   const rows = await sql(`
-    SELECT COUNT(*) FILTER (WHERE ${NOT_STORY})::int AS posts,
-           COUNT(*) FILTER (WHERE p.format = 'story')::int AS stories
-    FROM content_posts p WHERE ${UNTAGGED}
+    SELECT COUNT(*)::int AS posts
+    FROM content_posts p WHERE ${UNTAGGED} AND ${NOT_STORY}
   `);
-  return { posts: Number(rows[0]?.posts ?? 0), stories: Number(rows[0]?.stories ?? 0) };
+  return { posts: Number(rows[0]?.posts ?? 0) };
 }
 
 export type ThemeStat = {

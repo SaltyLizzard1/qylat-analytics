@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db';
+import { notStory } from '@/lib/stories';
 import { planAutoLinks, type Excluded, type MatchPost, type PlannedLink } from '@/lib/automatch';
 import { THRESHOLDS } from '@/lib/status';
 
@@ -63,7 +64,7 @@ export async function loadMatchPosts(withMarker: boolean): Promise<MatchPost[]> 
     SELECT p.id, p.platform, to_char(p.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS published_at,
            p.caption, pp.caption_complete, ${withMarker ? 'pp.cross_posted' : 'NULL::boolean'} AS cross_posted
     FROM posts p LEFT JOIN profile_posts pp ON pp.post_id = p.id
-    WHERE p.format IS DISTINCT FROM 'story' AND p.published_at IS NOT NULL AND p.page_update IS NULL
+    WHERE ${notStory()} AND p.published_at IS NOT NULL AND p.page_update IS NULL
       AND p.platform IN ('instagram', 'facebook', 'facebook-personal')
       AND (p.platform <> 'facebook-personal' OR pp.kind = 'post')`);
   return rows as unknown as MatchPost[];

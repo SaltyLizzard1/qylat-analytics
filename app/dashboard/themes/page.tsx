@@ -119,7 +119,7 @@ export default async function ThemesPage({ searchParams }: { searchParams: Promi
         <PeriodPicker period={period} bare />
       </FilterBar>
 
-      <NeedsTagging posts={windowed.posts} untagged={windowed.untagged} total={windowed.total} backlog={backlog.posts} stories={backlog.stories} phrase={phrase} />
+      <NeedsTagging posts={windowed.posts} untagged={windowed.untagged} total={windowed.total} backlog={backlog.posts} phrase={phrase} />
 
       {stats.length > 0 && (
         <>
@@ -245,15 +245,12 @@ function NeedsTagging({
   untagged,
   total,
   backlog,
-  stories,
   phrase,
 }: {
   posts: UntaggedPost[];
   untagged: number;
   total: number;
   backlog: number;
-  /** Untagged stories, which the admin screen lists and this page does not. */
-  stories: number;
   phrase: string;
 }) {
   const elsewhere = Math.max(backlog - untagged, 0);
@@ -280,7 +277,7 @@ function NeedsTagging({
             </p>
           </div>
         </div>
-        {backlog + stories > 0 && (
+        {backlog > 0 && (
           <Link
             href="/admin/posts"
             className="text-sm px-3.5 py-2"
@@ -303,8 +300,7 @@ function NeedsTagging({
         <>
           <p className="text-xs mt-3 mb-1" style={{ color: C.muted }}>
             Press a tag to save it. Newest first
-            {untagged > posts.length ? `, showing ${posts.length} of ${untagged}` : ''}. Stories are not listed
-            {stories > 0 ? `: ${full(stories)} untagged ${stories === 1 ? 'story is' : 'stories are'} on the admin screen` : ''}.
+            {untagged > posts.length ? `, showing ${posts.length} of ${untagged}` : ''}. Stories are not tagged.
           </p>
           <ul className="flex flex-col">
             {posts.map((p) => (
