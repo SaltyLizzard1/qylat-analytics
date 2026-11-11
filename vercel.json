@@ -11,6 +11,10 @@
     {
       "path": "/api/sync/youtube?days=3650",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/sync/youtube-analytics",
+      "schedule": "30 9 * * *"
     }
   ]
 }

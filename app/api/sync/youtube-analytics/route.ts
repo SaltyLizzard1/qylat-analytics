@@ -35,7 +35,8 @@ export const maxDuration = 60;
  * not finished are simply not returned, and nothing is written for them.
  *
  * Its own route and its own invocation, apart from /api/sync/meta and
- * /api/sync/youtube. Guarded by CRON_SECRET. Not on a schedule.
+ * /api/sync/youtube. Guarded by CRON_SECRET. Scheduled once a day at 09:30
+ * UTC in vercel.json, and run by hand from the Sync page.
  *
  * Nothing in the response carries a token. Errors carry Google's reason.
  */

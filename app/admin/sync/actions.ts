@@ -25,7 +25,8 @@ export type SyncState =
  * proves the scheduled one works.
  */
 export async function runSync(_prev: SyncState, formData: FormData): Promise<SyncState> {
-  const which = (formData.get('which') as string) === 'ga' ? 'ga' : 'meta';
+  const asked = formData.get('which') as string;
+  const which = asked === 'ga' || asked === 'youtube-analytics' ? asked : 'meta';
   const secret = process.env.CRON_SECRET;
 
   if (!secret) {
@@ -40,7 +41,12 @@ export async function runSync(_prev: SyncState, formData: FormData): Promise<Syn
   const proto = h.get('x-forwarded-proto') ?? (host?.startsWith('localhost') || host?.startsWith('127.') ? 'http' : 'https');
   if (!host) return { status: 'error', message: 'Could not work out this deployment’s own address.' };
 
-  const path = which === 'ga' ? '/api/sync/ga?days=14' : '/api/sync/meta?days=7';
+  const path =
+    which === 'ga'
+      ? '/api/sync/ga?days=14'
+      : which === 'youtube-analytics'
+        ? '/api/sync/youtube-analytics'
+        : '/api/sync/meta?days=7';
 
   let body: Record<string, unknown>;
   try {
@@ -70,6 +76,13 @@ export async function runSync(_prev: SyncState, formData: FormData): Promise<Syn
     const errs = (body.errors as unknown[]) ?? [];
     summary = `${body.written ?? 0} rows written, ${body.matchedLinks ?? 0} matched a /go/ link.`;
     if (errs.length) warnings.push(`${errs.length} rows failed to write.`);
+  } else if (which === 'youtube-analytics') {
+    // YouTube finishes a day 48 to 72 hours late, so the last day it returned
+    // is part of the result, not a detail.
+    summary = `${body.dailyRows ?? 0} days and ${body.trafficRows ?? 0} traffic source rows, data through ${body.dataThrough ?? 'no day returned'}.`;
+    if (!body.dailyRows) warnings.push('YouTube returned no finished days for this window. Nothing was written.');
+    const missing = Object.entries((body.missingMetrics as Record<string, number>) ?? {}).filter(([, n]) => n > 0);
+    for (const [metric, n] of missing) warnings.push(`${metric}: not returned for ${n} ${n === 1 ? 'day' : 'days'}. Stored as unavailable, not as zero.`);
   } else {
     const fb = body.facebook as Record<string, unknown> | undefined;
     const ig = body.instagram as Record<string, unknown> | undefined;
@@ -126,6 +139,17 @@ export async function runSync(_prev: SyncState, formData: FormData): Promise<Syn
     '/admin/posts',
   ]) {
     revalidatePath(p);
+  }
+
+  if (which === 'youtube-analytics') {
+    return {
+      status: 'done',
+      which: 'YouTube Analytics',
+      summary,
+      warnings,
+      href: '/dashboard/audience?period=30',
+      linkText: 'View YouTube figures',
+    };
   }
 
   return which === 'ga'

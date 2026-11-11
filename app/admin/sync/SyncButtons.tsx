@@ -39,6 +39,16 @@ export function SyncButtons() {
         >
           {isPending ? 'Syncing...' : 'Sync Google Analytics'}
         </button>
+        <button
+          type="submit"
+          name="which"
+          value="youtube-analytics"
+          disabled={isPending}
+          className="px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          style={{ background: C.card, color: C.text, border: `1px solid ${C.border}`, borderRadius: RADIUS.sm }}
+        >
+          {isPending ? 'Syncing...' : 'Sync YouTube Analytics'}
+        </button>
       </form>
 
       {isPending && (

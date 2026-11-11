@@ -58,9 +58,10 @@ export default async function SyncPage() {
           Sync
         </h1>
         <p className="text-sm" style={{ color: C.muted, maxWidth: '70ch' }}>
-          Both sources run on their own each day, Meta at 15:00 and Google Analytics at 15:30 Chiang
-          Mai time, which is 08:00 and 08:30 UTC. Use these when you have just posted and do not want
-          to wait. Every time on this page is Chiang Mai time.
+          Each source runs on its own each day: Meta at 15:00, Google Analytics at 15:30, YouTube
+          at 16:00 and YouTube Analytics at 16:30 Chiang Mai time, which is 08:00, 08:30, 09:00 and
+          09:30 UTC. Use these when you have just posted and do not want to wait. Every time on this
+          page is Chiang Mai time.
         </p>
       </div>
 
