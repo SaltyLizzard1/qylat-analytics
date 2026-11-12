@@ -88,6 +88,14 @@ export const THRESHOLDS = {
    */
   formatAgeHours: 72,
   /**
+   * How far from a target age a reading may be taken and still count as a
+   * reading at that age: a sixth of the age, never under 6 hours or over 24.
+   * That gives 24 hours plus or minus 6, 72 plus or minus 12, and 7 days plus
+   * or minus 24. The sync reads once a day, so a wider window lets a reading
+   * taken at 1 hour stand for 24, and a narrower one drops most posts.
+   */
+  ageTolerance: { share: 1 / 6, minHours: 6, maxHours: 24 },
+  /**
    * A reading this many hours older than the newest reading for the same
    * content is flagged as stale on the Content page. Provisional: the API
    * and the collector each read about once a day, so two days apart is more
@@ -386,6 +394,28 @@ export function trendStatus(
       small ? '. Small sample' : ''
     }`,
   };
+}
+
+/** Hours either side of a target age that still count as that age. */
+export function ageTolerance(ageHours: number): number {
+  const t = THRESHOLDS.ageTolerance;
+  return Math.min(t.maxHours, Math.max(t.minHours, ageHours * t.share));
+}
+
+/**
+ * What two cohorts of posts can support when set side by side.
+ *   'none'  one side has fewer than the minimum sample: no comparison at all.
+ *   'small' both reach the minimum but not the urgent one: both medians and
+ *           both counts are shown, and no percentage, because one unusual
+ *           post moves a median of five.
+ *   'full'  both reach the urgent sample: the percentage change is stated.
+ */
+export type CohortSupport = 'none' | 'small' | 'full';
+export function cohortSupport(currentPosts: number, previousPosts: number): CohortSupport {
+  const least = Math.min(currentPosts, previousPosts);
+  if (least < THRESHOLDS.minSamplePosts) return 'none';
+  if (least < THRESHOLDS.minSamplePostsUrgent) return 'small';
+  return 'full';
 }
 
 /**

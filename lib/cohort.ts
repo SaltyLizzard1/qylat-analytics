@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db';
 import { windowExpr, windowSql, type Period, type TimeWindow } from '@/lib/period';
 import { notStory } from '@/lib/stories';
+import { ageTolerance } from '@/lib/status';
 
 /**
  * Age-normalised post performance.
@@ -13,17 +14,21 @@ import { notStory } from '@/lib/stories';
  * so the bias is large, not academic.
  *
  * The fix is to compare posts at the same age. For a target age, take the
- * LATEST snapshot at or before it, never a later one, because a later snapshot
- * hands that post extra accumulation time and reintroduces the bias the whole
- * mechanism exists to remove.
+ * snapshot taken closest to it, and only if it falls inside the tolerance in
+ * lib/status.ts: 24 hours plus or minus 6, 72 plus or minus 12, 7 days plus
+ * or minus 24.
+ *
+ * The first version took the latest snapshot at or before the target with no
+ * lower limit. Audited on 20 Oct 2026, that let a reading taken 12 minutes
+ * after publishing stand as a post's "72 hour" figure, and a "24 hour" median
+ * mixed readings from under an hour with readings from 23. A post with no
+ * reading inside the tolerance has no figure at that age and is counted as
+ * missing, never filled from an earlier or later one.
  *
  * Age comes from `recorded_at - published_at`, a real interval, rather than
  * subtracting dates. The daily sync caps resolution at one sample per day, so
- * "first 24 hours" means "the latest snapshot taken within 24 hours of
- * publishing". A post published shortly after the 08:00 sync gets a snapshot
- * close to the 24 hour mark; one published shortly before gets one much
- * earlier. That is a limitation of sampling frequency, not of the schema, and
- * a manual sync a few hours after posting materially improves it.
+ * a 24 hour figure is a reading taken somewhere between 18 and 30 hours. That
+ * is a limitation of sampling frequency, not of the schema.
  *
  * Nothing here is backfillable. post_metrics began on 2026-09-09, so posts
  * published before then have no early snapshot and never will: Meta returns a
@@ -49,17 +54,25 @@ export type CohortComparison = {
   previousMissing: number;
 };
 
+/** A post's age in hours when a snapshot was taken. */
+const AGE_SQL = 'EXTRACT(EPOCH FROM (m.recorded_at - p.published_at)) / 3600.0';
+
 /**
- * One snapshot per post, the latest at or before `ageHours`.
+ * One snapshot per post: the one taken closest to `ageHours`, and only when
+ * it is inside the tolerance for that age. A tie goes to the earlier reading.
  *
- * Kept as a string fragment so every query below shares one definition of
- * "the post at this age". Two definitions would drift.
+ * Kept as a string fragment so every query below, and the format alert on
+ * the Overview, shares one definition of "the post at this age". Two
+ * definitions would drift. `name` lets one query hold two ages.
  *
  * Stories never enter. A story gets one snapshot at whatever age the sync
  * caught it, never one at the target age, so it cannot be measured here.
  */
-const AT_AGE = (ageHours: number) => `
-  at_age AS (
+const atAge = (ageHours: number, name = 'at_age') => {
+  const target = Number(ageHours);
+  const tol = ageTolerance(target);
+  return `
+  ${name} AS (
     SELECT DISTINCT ON (m.post_id)
       m.post_id,
       p.platform,
@@ -69,16 +82,19 @@ const AT_AGE = (ageHours: number) => `
       m.engagement,
       m.saves,
       m.shares,
-      EXTRACT(EPOCH FROM (m.recorded_at - p.published_at)) / 3600.0 AS age_hours
+      ${AGE_SQL} AS age_hours
     FROM post_metrics m
     JOIN content_posts p ON p.id = m.post_id
     WHERE p.published_at IS NOT NULL
       AND ${notStory()}
-      AND m.recorded_at >= p.published_at
-      AND EXTRACT(EPOCH FROM (m.recorded_at - p.published_at)) / 3600.0 <= ${Number(ageHours)}
-    ORDER BY m.post_id, m.recorded_at DESC
+      AND m.views IS NOT NULL
+      AND ${AGE_SQL} >= ${target - tol}
+      AND ${AGE_SQL} <= ${target + tol}
+    ORDER BY m.post_id, ABS(${AGE_SQL} - ${target}), m.recorded_at
   )
 `;
+};
+const AT_AGE = (ageHours: number) => atAge(ageHours);
 
 function statsFrom(row: Record<string, unknown> | undefined): CohortStats {
   if (!row) {
@@ -178,6 +194,113 @@ export async function getAgeNormalisedComparison(opts: {
     previous,
     currentMissing: Math.max(((missing[0]?.cur_total as number) ?? 0) - current.posts, 0),
     previousMissing: Math.max(((missing[0]?.prev_total as number) ?? 0) - previous.posts, 0),
+  };
+}
+
+export type CohortGroup = {
+  platform: string;
+  /** Null for the platform as a whole, every feed format together. */
+  format: string | null;
+  current: CohortStats;
+  previous: CohortStats;
+  /** Posts published in the window, with or without a usable reading. */
+  currentPublished: number;
+  previousPublished: number;
+};
+
+export type CohortBreakdown = {
+  ageHours: number;
+  toleranceHours: number;
+  groups: CohortGroup[];
+  /** Stories published in each window. Counted here only so the page can say they are left out. */
+  stories: { current: number; previous: number };
+};
+
+/**
+ * This period against the previous one at the same age, one row per platform
+ * and one per platform and format. Platforms are never pooled: Instagram and
+ * the Facebook Page have medians several times apart, so a pooled median
+ * moves with the mix of platforms published, not with how the posts did.
+ * `posts` in each stat is the number of posts with a reading inside the
+ * tolerance, and the published counts sit beside it so a median of 7 out of
+ * 27 posts is seen for what it is.
+ */
+export async function getCohortBreakdown(opts: { ageHours: number; period: Period }): Promise<CohortBreakdown> {
+  const age = Number(opts.ageHours);
+  const inCurrent = windowExpr(opts.period, 'published_at');
+  const inPrevious = windowExpr(opts.period.previous, 'published_at');
+
+  const [rows, published, stories] = await Promise.all([
+    sql(`
+      WITH ${AT_AGE(age)},
+      tagged AS (
+        SELECT platform, COALESCE(format, 'other') AS format, views, engagement, saves, shares,
+          CASE WHEN ${inCurrent} THEN 'current' WHEN ${inPrevious} THEN 'previous' ELSE NULL END AS cohort
+        FROM at_age
+      )
+      SELECT
+        cohort, platform, format, GROUPING(format)::int AS whole_platform,
+        COUNT(*)::int AS posts,
+        PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY views) AS median_views,
+        ROUND(AVG(views))::int AS avg_views,
+        PERCENTILE_CONT(0.5) WITHIN GROUP (
+          ORDER BY CASE WHEN views > 0 THEN engagement::float / views ELSE 0 END
+        ) AS median_eng_rate,
+        CASE WHEN SUM(views) > 0 THEN SUM(COALESCE(saves,0))::float * 1000 / SUM(views) END AS saves_per_1k,
+        CASE WHEN SUM(views) > 0 THEN SUM(COALESCE(shares,0))::float * 1000 / SUM(views) END AS shares_per_1k
+      FROM tagged WHERE cohort IS NOT NULL
+      GROUP BY GROUPING SETS ((cohort, platform), (cohort, platform, format))
+    `),
+    sql(`
+      WITH pub AS (
+        SELECT p.platform, COALESCE(p.format, 'other') AS format, p.published_at
+        FROM content_posts p WHERE p.published_at IS NOT NULL AND ${notStory()}
+      )
+      SELECT platform, format, GROUPING(format)::int AS whole_platform,
+        COUNT(*) FILTER (WHERE ${inCurrent})::int AS cur,
+        COUNT(*) FILTER (WHERE ${inPrevious})::int AS prev
+      FROM pub GROUP BY GROUPING SETS ((platform), (platform, format))
+    `),
+    sql(`
+      SELECT COUNT(*) FILTER (WHERE ${inCurrent})::int AS cur,
+             COUNT(*) FILTER (WHERE ${inPrevious})::int AS prev
+      FROM content_posts WHERE published_at IS NOT NULL AND format = 'story'
+    `),
+  ]);
+
+  const groups: CohortGroup[] = published
+    .filter((p) => Number(p.cur) > 0 || Number(p.prev) > 0)
+    .map((p) => {
+      const whole = Number(p.whole_platform) === 1;
+      const match = (cohort: string) =>
+        rows.find(
+          (r) =>
+            r.cohort === cohort &&
+            r.platform === p.platform &&
+            Number(r.whole_platform) === Number(p.whole_platform) &&
+            (whole || r.format === p.format)
+        );
+      return {
+        platform: String(p.platform),
+        format: whole ? null : String(p.format),
+        current: statsFrom(match('current')),
+        previous: statsFrom(match('previous')),
+        currentPublished: Number(p.cur) || 0,
+        previousPublished: Number(p.prev) || 0,
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.platform.localeCompare(b.platform) ||
+        Number(a.format !== null) - Number(b.format !== null) ||
+        b.currentPublished - a.currentPublished
+    );
+
+  return {
+    ageHours: age,
+    toleranceHours: ageTolerance(age),
+    groups,
+    stories: { current: Number(stories[0]?.cur) || 0, previous: Number(stories[0]?.prev) || 0 },
   };
 }
 
@@ -321,8 +444,12 @@ export type RecentPost = {
   shares: number | null;
   /** The post's age when its latest figures were read. For a story, read once while live, its only age. */
   read_age_hours: number | null;
+  /** Views from the reading closest to 24 hours, inside the tolerance. Null when there is none. */
   views_24h: number | null;
+  /** The post's age when that reading was taken. */
+  read_age_24h: number | null;
   views_72h: number | null;
+  read_age_72h: number | null;
   /** Median views at 24h for same platform and format, excluding this post. */
   peer_median_24h: number | null;
   peer_count_24h: number | null;
@@ -338,17 +465,10 @@ export type RecentPost = {
 export async function getRecentPosts(days = 14): Promise<RecentPost[]> {
   const d = Number(days);
   const rows = await sql(`
-    WITH ${AT_AGE(24)},
-    at24 AS (SELECT post_id, platform, format, views AS v24 FROM at_age),
-    a72 AS (
-      SELECT DISTINCT ON (m.post_id) m.post_id, m.views AS v72
-      FROM post_metrics m JOIN content_posts p ON p.id = m.post_id
-      WHERE p.published_at IS NOT NULL
-        AND ${notStory()}
-        AND m.recorded_at >= p.published_at
-        AND EXTRACT(EPOCH FROM (m.recorded_at - p.published_at)) / 3600.0 <= 72
-      ORDER BY m.post_id, m.recorded_at DESC
-    ),
+    WITH ${atAge(24, 'r24')},
+    ${atAge(72, 'r72')},
+    at24 AS (SELECT post_id, platform, format, views AS v24, age_hours AS age24 FROM r24),
+    a72 AS (SELECT post_id, views AS v72, age_hours AS age72 FROM r72),
     latest AS (
       SELECT DISTINCT ON (post_id) post_id, views, engagement, saves, shares, recorded_at
       FROM post_metrics ORDER BY post_id, recorded_on DESC
@@ -366,7 +486,9 @@ export async function getRecentPosts(days = 14): Promise<RecentPost[]> {
       l.views, l.engagement, l.saves, l.shares,
       EXTRACT(EPOCH FROM (l.recorded_at - p.published_at)) / 3600.0 AS read_age_hours,
       a24.v24 AS views_24h,
+      a24.age24 AS read_age_24h,
       a72.v72 AS views_72h,
+      a72.age72 AS read_age_72h,
       pe.peer_median AS peer_median_24h,
       pe.peer_n      AS peer_count_24h
     FROM content_posts p
@@ -396,7 +518,9 @@ export async function getRecentPosts(days = 14): Promise<RecentPost[]> {
     shares: n(r.shares),
     read_age_hours: n(r.read_age_hours),
     views_24h: n(r.views_24h),
+    read_age_24h: n(r.read_age_24h),
     views_72h: n(r.views_72h),
+    read_age_72h: n(r.read_age_72h),
     peer_median_24h: n(r.peer_median_24h),
     peer_count_24h: n(r.peer_count_24h),
   }));
@@ -410,19 +534,13 @@ export async function getAgeCoverage(): Promise<{
   firstSnapshot: string | null;
 }> {
   const r = await sql(`
-    WITH ages AS (
-      SELECT m.post_id,
-             MIN(EXTRACT(EPOCH FROM (m.recorded_at - p.published_at)) / 3600.0) AS youngest
-      FROM post_metrics m JOIN content_posts p ON p.id = m.post_id
-      WHERE p.published_at IS NOT NULL AND m.recorded_at >= p.published_at AND ${notStory()}
-      GROUP BY m.post_id
-    )
+    WITH ${atAge(24, 'r24')},
+    ${atAge(72, 'r72')}
     SELECT
-      COUNT(*) FILTER (WHERE youngest <= 24)::int  AS with_24h,
-      COUNT(*) FILTER (WHERE youngest <= 72)::int  AS with_72h,
+      (SELECT COUNT(*)::int FROM r24) AS with_24h,
+      (SELECT COUNT(*)::int FROM r72) AS with_72h,
       (SELECT COUNT(*)::int FROM content_posts p WHERE ${notStory()}) AS total,
       (SELECT MIN(recorded_on) FROM post_metrics)  AS first_snapshot
-    FROM ages
   `);
   return {
     postsWith24h: (r[0]?.with_24h as number) ?? 0,
