@@ -282,6 +282,89 @@ export function formatStatus(
   };
 }
 
+/** One format on one platform, as the Overview's format chart draws it. */
+export type FormatRow = {
+  platform: string;
+  format: string;
+  posts: number;
+  medianViews: number;
+  platformPosts: number;
+  platformMedian: number;
+};
+
+export type FormatFinding = { row: FormatRow; status: Status };
+
+/**
+ * Which formats the attention list flags, from the very rows the format
+ * chart draws. The alert once read all time while the chart read the selected
+ * period, so the same format showed 80 views over 7 posts against a median
+ * of 153 in the chart and 83 over 8 against 157 in the alert. Taking the
+ * chart's rows as the input makes that impossible: every figure in a finding
+ * is a figure on the chart.
+ *
+ * A format is flagged when it is urgent, or when it would be urgent but rests
+ * on a small sample and is held at "needs attention".
+ */
+export function formatFindings(rows: FormatRow[], ageHours: number): FormatFinding[] {
+  const out: FormatFinding[] = [];
+  for (const row of rows) {
+    const status = formatStatus(
+      row.medianViews,
+      row.platformMedian,
+      row.posts,
+      `the account's median at ${ageHours} hours across ${row.platformPosts} posts`
+    );
+    if (!status) continue;
+    const heldBack =
+      status.level === 'warning' &&
+      row.platformMedian > 0 &&
+      row.medianViews / row.platformMedian < THRESHOLDS.formatVsPlatform.warning;
+    if (status.level === 'bad' || heldBack) out.push({ row, status });
+  }
+  return out;
+}
+
+/** One account's posts published in a window, with figures to date, as the Overview totals show them. */
+export type EngagementRow = {
+  platform: string;
+  posts: number;
+  views: number | null;
+  views_known: number;
+  engagement: number | null;
+  engagement_known: number;
+};
+
+export type EngagementFinding = { row: EngagementRow; status: Status; coverage: string };
+
+/**
+ * Which accounts the attention list flags for low engagement, from the rows
+ * the Overview totals are drawn from. The alert once summed every post ever
+ * published, so it reported 19,366 Instagram views beside an Overview that
+ * showed 6,857 for the selected period.
+ *
+ * An account is judged only when engagement and views are known for the same
+ * number of posts. Otherwise the rate would divide one set of posts by
+ * another, and no finding is better than a wrong one.
+ */
+export function engagementFindings(rows: EngagementRow[]): EngagementFinding[] {
+  const out: EngagementFinding[] = [];
+  for (const row of rows) {
+    if (row.views === null || row.engagement === null) continue;
+    if (row.views_known !== row.engagement_known) continue;
+    const status = engagementStatus(row.engagement, row.views);
+    if (!status || status.level === 'good') continue;
+    out.push({
+      row,
+      status,
+      coverage:
+        row.views_known === row.posts
+          ? `${row.posts} post${row.posts === 1 ? '' : 's'}`
+          : `${row.views_known} of ${row.posts} posts with a figure`,
+    });
+  }
+  return out;
+}
+
 /**
  * Facebook rows that are cover photo or profile picture changes, not posts.
  * `breakdown` is the count per reason, e.g. "3 cover photo, 1 profile picture".

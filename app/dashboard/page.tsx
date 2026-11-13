@@ -123,17 +123,19 @@ export default async function DashboardPage({
   const single = shown.length === 1;
   const age = THRESHOLDS.formatAgeHours;
 
-  const [weekly, totals, followers, website, weeklyClicks, attention, fresh, detail, formats] = await Promise.all([
+  const [weekly, totals, followers, website, weeklyClicks, fresh, detail, formats] = await Promise.all([
     getWeeklySocial(period, platform),
     getPlatformTotals(period),
     getFollowerSeries(period),
     getWebsiteTraffic(period),
     getWeeklyClicks(period),
-    getAttentionItems(period),
     getFreshness(),
     getDetailPosts(period, platform, null),
     getFormatBenchmarkAtAge(age, period),
   ]);
+  // The findings are built from the totals and format rows drawn below, so a
+  // figure in the attention list is a figure on this page.
+  const attention = await getAttentionItems(period, { totals, formats });
 
   const link = (href: string, extra: Record<string, string | undefined> = {}) =>
     withFilters(href, period, platform, extra);

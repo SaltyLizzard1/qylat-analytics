@@ -2,8 +2,8 @@ import { getUncertainBaseline, includesOpeningStep, reportedGainsDisclosure, typ
 import { sql } from '@/lib/db';
 import { notStory } from '@/lib/stories';
 import {
-  engagementStatus,
-  formatStatus,
+  engagementFindings,
+  formatFindings,
   idleLinkStatus,
   pageUpdateStatus,
   taggingStatus,
@@ -12,7 +12,8 @@ import {
   THRESHOLDS,
   type Level,
 } from '@/lib/status';
-import { getFormatBenchmarkAtAge } from '@/lib/cohort';
+import { getFormatBenchmarkAtAge, type FormatAtAge } from '@/lib/cohort';
+import { getPlatformTotals, type PlatformRow } from '@/lib/overview';
 import { getPageUpdates } from '@/lib/queries';
 import { windowExpr, windowDateExpr, periodPhrase, type Period } from '@/lib/period';
 import { platformLabel, formatLabel } from '@/lib/theme';
@@ -29,8 +30,11 @@ import { linkPlatformLabel } from '@/lib/funnel';
  * minimum sample in lib/status.ts, so a quiet week reads as quiet rather than
  * as a crisis.
  *
- * Most checks read all time. The trend checks read the selected period against
- * the one before it, so they follow the period control like the tiles do.
+ * The trend, engagement and format checks read the selected period, from the
+ * same rows the Overview's tiles and format chart are drawn from, so a figure
+ * in a finding is a figure on the page. The housekeeping checks (idle links,
+ * untagged posts, Page updates) read all time, because they are about the
+ * state of the record and not about a period.
  */
 
 export type AttentionItem = {
@@ -41,8 +45,17 @@ export type AttentionItem = {
   action: string;
 };
 
-export async function getAttentionItems(period: Period): Promise<AttentionItem[]> {
+export async function getAttentionItems(
+  period: Period,
+  /**
+   * The rows the page already drew its totals and its format chart from. Pass
+   * them and the findings cannot disagree with the page. Left out, the same
+   * two reads are made here with the same period.
+   */
+  drawn: { totals?: PlatformRow[]; formats?: FormatAtAge[] } = {}
+): Promise<AttentionItem[]> {
   const items: AttentionItem[] = [];
+  const published = `posts published ${periodPhrase(period)}`;
 
   // Falls in clicks, sessions and followers, per platform, this window
   // against the previous one. Hidden along with the comparison, since a drop
@@ -119,59 +132,31 @@ export async function getAttentionItems(period: Period): Promise<AttentionItem[]
   // not a share of anything: see lib/funnel.ts. It raised "traffic is not
   // arriving" from the same arithmetic that read 383.3% on the Funnel page.
 
-  // Engagement per platform.
-  const engagement = await sql(`
-    WITH latest AS (
-      SELECT DISTINCT ON (post_id) post_id, views, engagement
-      FROM post_metrics ORDER BY post_id, recorded_on DESC
-    )
-    SELECT p.platform, SUM(l.views)::int AS views, SUM(l.engagement)::int AS engagement
-    FROM content_posts p JOIN latest l ON l.post_id = p.id
-    WHERE ${notStory()}
-    GROUP BY p.platform
-  `);
-
-  for (const row of engagement) {
-    const status = engagementStatus(row.engagement as number, row.views as number);
-    if (status && status.level !== 'good') {
-      items.push({
-        level: status.level,
-        title: `${platformLabel(row.platform as string)} engagement is low`,
-        detail: status.reason,
-        href: '/dashboard/platforms',
-        action: 'Views are landing but nobody is reacting. Look at what the posts ask people to do',
-      });
-    }
+  // Engagement per account, on the posts published in the selected period:
+  // the Overview's own totals. The Profile is never judged.
+  const totals = drawn.totals ?? (await getPlatformTotals(period));
+  for (const f of engagementFindings(totals.filter((t) => t.platform !== 'facebook-personal'))) {
+    items.push({
+      level: f.status.level,
+      title: `${platformLabel(f.row.platform)} engagement is low`,
+      detail: `${f.status.reason}, views to date on ${f.coverage}, ${published}`,
+      href: '/dashboard/platforms',
+      action: 'Views are landing but nobody is reacting. Look at what the posts ask people to do',
+    });
   }
 
-  // Formats below their platform median, measured at the same age. Lifetime
-  // averages were tried first and flagged Facebook carousels that sat above
-  // the platform median, because a few large Reels had lifted the mean.
+  // Formats below their account's median, measured at the same age, on the
+  // posts published in the selected period: the rows of the format chart.
   const ageHours = THRESHOLDS.formatAgeHours;
-  const formats = await getFormatBenchmarkAtAge(ageHours);
-
-  for (const row of formats) {
-    const status = formatStatus(
-      row.medianViews,
-      row.platformMedian,
-      row.posts,
-      `the platform median at ${ageHours} hours`
-    );
-    // A format that would be urgent but rests on a few posts is held at
-    // "needs attention" by formatStatus. It still belongs in the list.
-    const heldBack =
-      status?.level === 'warning' &&
-      row.platformMedian > 0 &&
-      row.medianViews / row.platformMedian < THRESHOLDS.formatVsPlatform.warning;
-    if (status && (status.level === 'bad' || heldBack)) {
-      items.push({
-        level: status.level,
-        title: `${platformLabel(row.platform)} ${formatLabel(row.format)} underperforms`,
-        detail: status.reason,
-        href: '/dashboard/recent',
-        action: 'Consider posting less of this format and more of what is working',
-      });
-    }
+  const formats = drawn.formats ?? (await getFormatBenchmarkAtAge(ageHours, period));
+  for (const f of formatFindings(formats, ageHours)) {
+    items.push({
+      level: f.status.level,
+      title: `${platformLabel(f.row.platform)} ${formatLabel(f.row.format)} underperforms`,
+      detail: `${f.status.reason}, ${published}`,
+      href: '/dashboard/recent',
+      action: 'Consider posting less of this format and more of what is working',
+    });
   }
 
   // Links created but never clicked.
