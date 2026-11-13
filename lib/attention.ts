@@ -2,7 +2,6 @@ import { getUncertainBaseline, includesOpeningStep, reportedGainsDisclosure, typ
 import { sql } from '@/lib/db';
 import { notStory } from '@/lib/stories';
 import {
-  arrivalStatus,
   engagementStatus,
   formatStatus,
   idleLinkStatus,
@@ -17,6 +16,7 @@ import { getFormatBenchmarkAtAge } from '@/lib/cohort';
 import { getPageUpdates } from '@/lib/queries';
 import { windowExpr, windowDateExpr, periodPhrase, type Period } from '@/lib/period';
 import { platformLabel, formatLabel } from '@/lib/theme';
+import { linkPlatformLabel } from '@/lib/funnel';
 
 /**
  * The attention list on the overview.
@@ -104,7 +104,7 @@ export async function getAttentionItems(period: Period): Promise<AttentionItem[]
           }
           items.push({
             level: status.level,
-            title: `${platformLabel(row.platform as string)} ${t.what} are down`,
+            title: `${t.what === 'new followers' ? platformLabel(row.platform as string) : linkPlatformLabel(row.platform as string, platformLabel)} ${t.what} are down`,
             detail: `${status.reason}, ${periodPhrase(period)}${disclosure}`,
             href: t.href,
             action: 'Compare what was posted in the two windows. A quieter posting week explains most drops',
@@ -114,34 +114,10 @@ export async function getAttentionItems(period: Period): Promise<AttentionItem[]
     }
   }
 
-  // Funnel: arrival rate per platform.
-  const funnel = await sql(`
-    WITH clicks AS (
-      SELECT l.platform, COUNT(c.id)::int AS clicks
-      FROM links l LEFT JOIN human_clicks c ON c.slug = l.slug
-      GROUP BY l.platform
-    ),
-    ga AS (
-      SELECT l.platform, SUM(s.sessions)::int AS sessions
-      FROM site_sessions s JOIN links l ON l.slug = s.content
-      GROUP BY l.platform
-    )
-    SELECT c.platform, c.clicks, COALESCE(g.sessions, 0) AS sessions
-    FROM clicks c LEFT JOIN ga g ON g.platform = c.platform
-  `);
-
-  for (const row of funnel) {
-    const status = arrivalStatus(row.sessions as number, row.clicks as number);
-    if (status && status.level !== 'good') {
-      items.push({
-        level: status.level,
-        title: `${platformLabel(row.platform as string)} traffic is not arriving`,
-        detail: status.reason,
-        href: '/dashboard/funnel',
-        action: 'Check where the link points and whether the page loads in the in-app browser',
-      });
-    }
-  }
+  // No arrival rate check. It divided all time sessions by all time clicks
+  // per platform, and nothing joins a session to a click, so the ratio was
+  // not a share of anything: see lib/funnel.ts. It raised "traffic is not
+  // arriving" from the same arithmetic that read 383.3% on the Funnel page.
 
   // Engagement per platform.
   const engagement = await sql(`

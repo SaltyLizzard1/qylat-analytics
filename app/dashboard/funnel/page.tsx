@@ -18,13 +18,15 @@ import {
   type BarDatum,
 } from '@/components/charts';
 import { DataRows, Chip, Sub, type Column } from '@/components/DataRows';
-import { StatusBadge, StatusLegend } from '@/components/status';
-import { arrivalStatus } from '@/lib/status';
-import { C, SERIES, full, pct, platformLabel } from '@/lib/theme';
+import { funnelNote, linkPlatformLabel } from '@/lib/funnel';
+import { C, SERIES, full, platformLabel } from '@/lib/theme';
 import { BackLink } from '@/components/overview';
 import { parsePlatform, withFilters } from '@/lib/overview';
 
 export const dynamic = 'force-dynamic';
+
+const num = (v: unknown) => Number(v) || 0;
+const label = (p: unknown) => linkPlatformLabel((p as string) ?? null, platformLabel);
 
 export default async function FunnelPage({
   searchParams,
@@ -51,43 +53,52 @@ export default async function FunnelPage({
     );
   }
 
-  const withActivity = links.filter((r) => (r.clicks as number) > 0 || (r.sessions as number) > 0);
+  const withActivity = links.filter((r) => num(r.clicks) > 0 || num(r.possible) > 0 || num(r.sessions) > 0);
 
-  const totalClicks = links.reduce((n, r) => n + ((r.clicks as number) ?? 0), 0);
-  const totalSessions = links.reduce((n, r) => n + ((r.sessions as number) ?? 0), 0);
-  const totalEngaged = links.reduce((n, r) => n + ((r.engaged as number) ?? 0), 0);
+  const totalClicks = links.reduce((n, r) => n + num(r.clicks), 0);
+  const totalPossible = links.reduce((n, r) => n + num(r.possible), 0);
+  const totalSessions = links.reduce((n, r) => n + num(r.sessions), 0);
+  const totalEngaged = links.reduce((n, r) => n + num(r.engaged), 0);
 
   const clickBars: BarDatum[] = withActivity.map((r) => ({
     key: `c-${r.slug}`,
     label: r.slug as string,
-    value: (r.clicks as number) ?? 0,
-    meta: platformLabel(r.platform as string),
+    value: num(r.clicks),
+    meta: label(r.platform),
   }));
 
   const sessionBars: BarDatum[] = withActivity.map((r) => ({
     key: `s-${r.slug}`,
     label: r.slug as string,
-    value: (r.sessions as number) ?? 0,
-    meta: platformLabel(r.platform as string),
+    value: num(r.sessions),
+    meta: label(r.platform),
   }));
 
-  const statusCol: Column<Row> = {
-    key: 'status',
-    label: 'Status',
-    width: '6.5rem',
-    render: (r) => (
-      <StatusBadge status={arrivalStatus(r.sessions as number, r.clicks as number)} compact />
-    ),
-  };
-
-  const numeric = (key: string, label: string, width: string, bold = false): Column<Row> => ({
+  const numeric = (key: string, heading: string, width: string, bold = false): Column<Row> => ({
     key,
-    label,
+    label: heading,
     align: 'right',
     width,
     bold,
-    render: (r) => (r[key] as number) ?? 0,
+    render: (r) => num(r[key]),
   });
+
+  // A fact about the record, in ink. Not a status: no rate exists to judge.
+  const noteCol: Column<Row> = {
+    key: 'note',
+    label: 'Note',
+    width: 'minmax(9rem, 1.2fr)',
+    render: (r) => {
+      const n = funnelNote(num(r.clicks), num(r.possible), num(r.sessions));
+      return n ? (
+        <span className="text-xs" style={{ color: C.text }} title={n.why}>
+          {n.label}
+        </span>
+      ) : (
+        <Sub>--</Sub>
+      );
+    },
+  };
 
   const linkColumns: Column<Row>[] = [
     {
@@ -104,20 +115,13 @@ export default async function FunnelPage({
       key: 'platform',
       label: 'Platform',
       width: '6.5rem',
-      render: (r) => <Chip>{platformLabel(r.platform as string)}</Chip>,
+      render: (r) => <Chip>{label(r.platform)}</Chip>,
     },
-    numeric('clicks', 'Clicks', '4.5rem'),
+    numeric('clicks', 'Clicks', '4.5rem', true),
+    numeric('possible', 'Possible clicks', '5.5rem'),
     numeric('sessions', 'Sessions', '5.5rem', true),
-    {
-      key: 'arrived',
-      label: 'Arrived',
-      align: 'right',
-      width: '5rem',
-      render: (r) =>
-        (r.clicks as number) > 0 ? pct(r.sessions as number, r.clicks as number) : <Sub>--</Sub>,
-    },
     numeric('engaged', 'Engaged', '5rem'),
-    statusCol,
+    noteCol,
   ];
 
   const platformColumns: Column<Row>[] = [
@@ -125,19 +129,13 @@ export default async function FunnelPage({
       key: 'platform',
       label: 'Platform',
       width: 'minmax(7rem, 1.4fr)',
-      render: (r) => platformLabel(r.platform as string),
+      render: (r) => label(r.platform),
     },
-    numeric('clicks', 'Clicks', '4.5rem'),
+    numeric('clicks', 'Clicks', '4.5rem', true),
+    numeric('possible', 'Possible clicks', '5.5rem'),
     numeric('sessions', 'Sessions', '5.5rem', true),
-    {
-      key: 'arrived',
-      label: 'Arrived',
-      align: 'right',
-      width: '5rem',
-      render: (r) => pct(r.sessions as number, r.clicks as number),
-    },
     numeric('engaged', 'Engaged', '5rem'),
-    statusCol,
+    noteCol,
   ];
 
   const unmatchedColumns: Column<Row>[] = [
@@ -161,31 +159,41 @@ export default async function FunnelPage({
       <Header
         meta={[
           { label: 'Clicks', value: full(totalClicks) },
+          { label: 'Possible clicks', value: full(totalPossible) },
           { label: 'Sessions', value: full(totalSessions) },
-          { label: 'Arrived', value: pct(totalSessions, totalClicks) },
         ]}
       />
       <PeriodPicker period={period} />
-      <StatusLegend />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <StatTile size="hero" label="Clicks" value={full(totalClicks)} sub="your redirect log" />
-        <StatTile size="hero" label="Sessions" value={full(totalSessions)} sub="Google Analytics" />
+        <StatTile size="hero" label="Clicks" value={full(totalClicks)} sub="people, from your redirect log" />
         <StatTile
           size="hero"
-          label="Arrived"
-          value={pct(totalSessions, totalClicks)}
-          sub="sessions per click"
+          label="Possible clicks"
+          value={full(totalPossible)}
+          sub="a person or Meta's own fetcher, not added to clicks"
         />
+        <StatTile size="hero" label="Sessions" value={full(totalSessions)} sub="visits, from Google Analytics" />
       </div>
 
+      <Disclosure summary="Why there is no arrival rate on this page">
+        This page used to divide sessions by clicks and call the result Arrived. Nothing joins a
+        session to the click that caused it: Google Analytics carries the link{"'"}s tag, not a click id,
+        and it counts visits the click log leaves out on purpose, including your own. So the division
+        was never a share of clicks, and it could read far above 100%. The two counts are now shown
+        side by side, each from its own system, and a link whose sessions the counted clicks cannot
+        account for says so in the Note column. Possible clicks are a plain browser arriving from
+        Facebook or Instagram, which a person on desktop and Meta{"'"}s fetcher produce identically.
+        They are shown so nothing is hidden, and never added to clicks.
+      </Disclosure>
+
       <Panel
-        title="Clicks against sessions, per link"
+        title="Clicks and sessions, per link"
         description="Two charts rather than one. Different systems, different measurements."
         detail={{
-          summary: 'Why clicks exceed sessions, and when the reverse is interesting',
+          summary: 'Why the two counts differ in both directions',
           children:
-            'Clicks exceeding sessions is expected, not a fault. A click is logged the moment the redirect is hit; a session needs the browser to load the site and run the GA script, which in-app browsers, ad blockers, consent banners and bots all get in the way of. A link where sessions exceed clicks is the interesting case: that traffic arrived on your UTM without passing through the /go/ redirect. Stacking the two on one axis would imply they are the same quantity, which is why they are drawn separately.',
+            'A click is logged the moment the redirect is hit. A session needs the browser to load the site and run the Google Analytics script, which in-app browsers, ad blockers and consent banners all get in the way of, so clicks can exceed sessions. Sessions can exceed clicks too: Google Analytics counts your own visits, visits on a click the log judged a crawler, and visits where the tagged address was opened without the /go/ link. Stacking the two on one axis would imply they are the same quantity, which is why they are drawn separately.',
         }}
       >
         <BarList data={clickBars} valueLabel="Clicks, from your redirect log" color={SERIES.clicks} />
@@ -194,11 +202,14 @@ export default async function FunnelPage({
         </div>
       </Panel>
 
-      <Panel title="Every link" description="Clicks through to engaged sessions.">
+      <Panel title="Every link" description="Clicks, possible clicks and sessions, each counted by its own system.">
         <DataRows columns={linkColumns} rows={links} keyOf={(r) => r.slug as string} />
       </Panel>
 
-      <Panel title="By platform">
+      <Panel
+        title="By platform"
+        description="The platform a link was filed under when it was made. A link filed under Facebook can be for the Page or the Profile."
+      >
         <DataRows columns={platformColumns} rows={platforms} keyOf={(r) => r.platform as string} />
       </Panel>
 
@@ -234,9 +245,9 @@ function Header({ meta }: { meta?: { label: string; value: string }[] }) {
     <>
       <PageHeader title="Funnel" meta={meta} />
       <Disclosure summary="What the two halves of this page measure">
-        What happened after the click. Your own redirect log says someone left the platform, Google
-        Analytics says whether they actually arrived and stayed. They are separate systems that
-        disagree by design, and the gap between them is the point of this page.
+        What happened after the click. Your own redirect log says someone left the platform, and
+        Google Analytics says a visit reached the site on that link{"'"}s tag. They are separate systems
+        counting different things, so they are shown side by side and never divided into a rate.
       </Disclosure>
     </>
   );

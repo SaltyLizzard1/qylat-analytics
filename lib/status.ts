@@ -68,13 +68,6 @@ export const PERFORMANCE_SHORT: Record<Level, string> = {
 export const LEVEL_RANK: Record<Level, number> = { bad: 0, warning: 1, good: 2 };
 
 export const THRESHOLDS = {
-  /**
-   * Sessions per click. Two thirds of clicks never becoming a session is
-   * normal for social, since in-app browsers, ad blockers and bots all sit in
-   * the way, so these are deliberately forgiving.
-   */
-  arrivalRate: { good: 0.5, warning: 0.25 },
-
   /** Engagement per view on a post. */
   engagementRate: { good: 0.05, warning: 0.02 },
 
@@ -206,24 +199,6 @@ function capSmall(l: Level, small: boolean): Level {
 
 function fmtPct(n: number): string {
   return `${(n * 100).toFixed(0)}%`;
-}
-
-/**
- * Sessions per click.
- * Returns null below the minimum sample: too few clicks is no data, not a
- * problem, and colouring it red would invent a finding.
- */
-export function arrivalStatus(sessions: number | null, clicks: number | null): Status | null {
-  if (!clicks || clicks < THRESHOLDS.minSampleClicks) return null;
-  const rate = (sessions ?? 0) / clicks;
-  const small = clicks < THRESHOLDS.minSampleUrgent;
-  const l = capSmall(level(rate, THRESHOLDS.arrivalRate.good, THRESHOLDS.arrivalRate.warning), small);
-  return {
-    level: l,
-    label: LEVEL_LABEL[l],
-    shortLabel: LEVEL_SHORT[l],
-    reason: `${sessions ?? 0} of ${clicks} clicks became a session (${fmtPct(rate)})${small ? '. Small sample' : ''}`,
-  };
 }
 
 /**

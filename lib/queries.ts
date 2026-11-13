@@ -529,13 +529,28 @@ export async function getPageUpdates(): Promise<{ reason: string; posts: number 
  * the site and run the GA script, which in-app browsers, ad blockers, consent
  * banners and bots all interfere with. Clicks above sessions is normal.
  * Sessions above clicks means traffic arrived on that UTM without passing
- * through the /go/ redirect.
+ * through the /go/ redirect, or was a visit the click log leaves out, such as
+ * a test.
+ *
+ * `possible` is the uncertain clicks: a plain browser arriving from a Meta
+ * domain, which a person and Meta's fetcher produce identically. It is the
+ * one figure here read from click_events and not from human_clicks, because
+ * the view holds only clicks judged to be people. It is returned in its own
+ * column and never added to `clicks`. Test rows are excluded, as everywhere.
+ *
+ * No rate is returned. Nothing joins a session to a click, so sessions
+ * divided by clicks is not a share of anything: see lib/funnel.ts.
  */
 export async function getLinkFunnel(w?: TimeWindow | null): Promise<Row[]> {
   return sql(`
     WITH clicks AS (
       SELECT slug, COUNT(*)::int AS clicks FROM human_clicks
       WHERE TRUE ${windowSql(w ?? null, 'clicked_at')}
+      GROUP BY slug
+    ),
+    possible AS (
+      SELECT slug, COUNT(*)::int AS possible FROM click_events
+      WHERE classification = 'uncertain' AND NOT is_test ${windowSql(w ?? null, 'clicked_at')}
       GROUP BY slug
     ),
     ga AS (
@@ -550,12 +565,14 @@ export async function getLinkFunnel(w?: TimeWindow | null): Promise<Row[]> {
     SELECT
       l.slug, l.platform, l.format, l.cta_type, l.content_theme,
       COALESCE(c.clicks, 0)    AS clicks,
+      COALESCE(u.possible, 0)  AS possible,
       COALESCE(g.sessions, 0)  AS sessions,
       COALESCE(g.engaged, 0)   AS engaged,
       COALESCE(g.key_events, 0) AS key_events
     FROM links l
-    LEFT JOIN clicks c ON c.slug = l.slug
-    LEFT JOIN ga     g ON g.slug = l.slug
+    LEFT JOIN clicks   c ON c.slug = l.slug
+    LEFT JOIN possible u ON u.slug = l.slug
+    LEFT JOIN ga       g ON g.slug = l.slug
     ORDER BY COALESCE(c.clicks, 0) DESC, l.slug
   `);
 }
@@ -569,6 +586,12 @@ export async function getPlatformFunnel(w?: TimeWindow | null): Promise<Row[]> {
         ON c.slug = l.slug ${windowSql(w ?? null, 'c.clicked_at')}
       GROUP BY l.platform
     ),
+    possible AS (
+      SELECT l.platform, COUNT(e.id)::int AS possible
+      FROM links l JOIN click_events e ON e.slug = l.slug
+      WHERE e.classification = 'uncertain' AND NOT e.is_test ${windowSql(w ?? null, 'e.clicked_at')}
+      GROUP BY l.platform
+    ),
     ga AS (
       SELECT l.platform,
              SUM(s.sessions)::int         AS sessions,
@@ -579,9 +602,12 @@ export async function getPlatformFunnel(w?: TimeWindow | null): Promise<Row[]> {
     )
     SELECT c.platform,
            c.clicks,
+           COALESCE(u.possible, 0) AS possible,
            COALESCE(g.sessions, 0) AS sessions,
            COALESCE(g.engaged, 0)  AS engaged
-    FROM clicks c LEFT JOIN ga g ON g.platform = c.platform
+    FROM clicks c
+    LEFT JOIN possible u ON u.platform = c.platform
+    LEFT JOIN ga g ON g.platform = c.platform
     ORDER BY c.clicks DESC
   `);
 }
