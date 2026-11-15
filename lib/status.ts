@@ -454,6 +454,28 @@ export function trendStatus(
   };
 }
 
+/**
+ * How much a theme's row on Growth can bear. One cut-off, the same
+ * minSampleUrgent that holds every other small count below urgent, applied
+ * to the followers reported on days the theme covers alone. Under it the row
+ * is too thin to read. At or over it the row is still only exploratory:
+ * followers arriving after a post is not evidence the post brought them, so
+ * there is no level above that and no status colour.
+ */
+export function themeEvidence(aloneFollowers: number): { label: string; reason: string } {
+  const n = THRESHOLDS.minSampleUrgent;
+  if (aloneFollowers < n) {
+    return {
+      label: 'Too few to read',
+      reason: `${aloneFollowers} new follower${aloneFollowers === 1 ? '' : 's'} on days this theme covers alone. Fewer than ${n} is too few to read anything into.`,
+    };
+  }
+  return {
+    label: 'Exploratory',
+    reason: `${aloneFollowers} new followers on days this theme covers alone. Enough to look at, never proof that the theme brought them.`,
+  };
+}
+
 /** Hours either side of a target age that still count as that age. */
 export function ageTolerance(ageHours: number): number {
   const t = THRESHOLDS.ageTolerance;

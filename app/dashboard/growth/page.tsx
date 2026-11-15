@@ -1,20 +1,16 @@
 import Link from 'next/link';
 import { parsePeriod } from '@/lib/period';
 import { PeriodPicker } from '@/components/PeriodPicker';
-import {
-  getThemeFollowerAttribution,
-  getWeeklyGrowthOverlap,
-  getUntaggedPostCount,
-  getFollowerSignalStrength,
-} from '@/lib/queries';
-import { PageHeader, Panel, PairedTrend, Empty, StatTile, Disclosure } from '@/components/charts';
-import { StatusBadge, StatusLegend } from '@/components/status';
-import { growthStatus } from '@/lib/status';
+import { getWeeklyGrowthOverlap } from '@/lib/queries';
+import { PageHeader, Panel, PairedTrend, Empty, StatTile, Disclosure, Note } from '@/components/charts';
+import { StatusLegend } from '@/components/status';
+import { growthStatus, themeEvidence } from '@/lib/status';
 import { includesOpeningStep } from '@/lib/baseline';
 import { getAccountFollowers } from '@/lib/follower-store';
 import { signed } from '@/lib/followers';
+import { getThemeAttribution } from '@/lib/theme-attribution-store';
 import { ReportedGainsNote } from '@/components/baseline';
-import { C, SERIES, compact, full, platformColor, shortDate } from '@/lib/theme';
+import { C, SERIES, full, platformColor, shortDate } from '@/lib/theme';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,16 +24,17 @@ export default async function GrowthPage({
   searchParams: Promise<{ period?: string; compare?: string }>;
 }) {
   const period = parsePeriod(await searchParams);
-  const [themes, weekly, untagged, signal, account] = await Promise.all([
-    getThemeFollowerAttribution(LOOKAHEAD_DAYS),
+  const [attribution, weekly, account] = await Promise.all([
+    // Instagram posts against Instagram followers, in the selected period.
+    getThemeAttribution(GROWTH_PLATFORM, period, LOOKAHEAD_DAYS),
     getWeeklyGrowthOverlap(period),
-    getUntaggedPostCount(),
-    getFollowerSignalStrength(),
     // The follower figures for the selected period, read the same way the
-    // Overview and Audience read them. `signal` above is all time and is
-    // used only by the theme table, which is all time too and says so.
+    // Overview and Audience read them.
     getAccountFollowers(GROWTH_PLATFORM, period),
   ]);
+  const themes = attribution.themes;
+  const t = attribution.totals;
+  const igPosts = attribution.posts.tagged + attribution.posts.untagged;
   const openingStep = includesOpeningStep(account.uncertain, period) ? account.uncertain : null;
   const { net, reported } = account;
 
@@ -112,7 +109,11 @@ export default async function GrowthPage({
           size="hero"
           label="Themes tagged"
           value={String(themes.length)}
-          sub={untagged > 0 ? `${untagged} posts still untagged` : 'all posts tagged'}
+          sub={
+            attribution.posts.untagged > 0
+              ? `${attribution.posts.untagged} of ${igPosts} Instagram posts in this period have no tag`
+              : 'every Instagram post in this period is tagged'
+          }
         />
       </div>
 
@@ -139,12 +140,12 @@ export default async function GrowthPage({
       </Panel>
 
       <Panel
-        title="Follower gain by content theme"
-        description={`Each post is credited with the follower gain from its publish day through the next ${LOOKAHEAD_DAYS} days.`}
+        title="New followers after each content theme"
+        description={`Exploratory. Instagram posts only, in the selected period. A day belongs to a theme when one of its posts was published that day or in the ${LOOKAHEAD_DAYS} days before.`}
       >
         {themes.length === 0 ? (
           <div>
-            <Empty message="No posts carry a content theme yet, so there is nothing to attribute." />
+            <Empty message="No Instagram post in this period carries a content theme, so there is nothing to set the followers against." />
             <div className="mt-4">
               <Link
                 href="/admin/posts"
@@ -168,48 +169,30 @@ export default async function GrowthPage({
                 <tr style={{ borderBottom: `1px solid ${C.border}` }}>
                   <Th>Theme</Th>
                   <Th right>Posts</Th>
-                  <Th right>Views</Th>
-                  <Th right>Followers</Th>
-                  <Th right>Days counted</Th>
-                  <Th>Evidence</Th>
+                  <Th right>New followers, days alone</Th>
+                  <Th right>New followers, shared days</Th>
+                  <Th>How far to read it</Th>
                 </tr>
               </thead>
               <tbody>
                 {themes.map((r) => {
-                  const gained = (r.followers_gained as number) ?? 0;
-                  const days = (r.attributed_days as number) ?? 0;
+                  const evidence = themeEvidence(r.aloneFollowers);
                   return (
-                    <tr key={r.theme as string} style={{ borderBottom: `1px solid ${C.border}` }}>
-                      <Td>{r.theme as string}</Td>
-                      <Td right>{r.posts as number}</Td>
-                      <Td right>{compact(r.views as number)}</Td>
+                    <tr key={r.theme} style={{ borderBottom: `1px solid ${C.border}` }}>
+                      <Td>{r.theme}</Td>
+                      <Td right>{r.posts}</Td>
                       <Td right bold>
-                        {gained}
+                        {full(r.aloneFollowers)}{' '}
+                        <span style={{ color: C.muted, fontWeight: 400 }}>on {r.aloneDays} {r.aloneDays === 1 ? 'day' : 'days'}</span>
                       </Td>
-                      <Td right>{days}</Td>
+                      <Td right>
+                        {full(r.sharedFollowers)}{' '}
+                        <span style={{ color: C.muted }}>on {r.sharedDays} {r.sharedDays === 1 ? 'day' : 'days'}</span>
+                      </Td>
                       <Td>
-                        <StatusBadge
-                          status={
-                            gained < 5
-                              ? {
-                                  level: 'bad',
-                                  label: 'Too thin to read',
-                                  reason: `${gained} follower events over ${days} days is not enough to attribute`,
-                                }
-                              : gained < 20
-                                ? {
-                                    level: 'warning',
-                                    label: 'Indicative only',
-                                    reason: `${gained} follower events over ${days} days, treat as a hint`,
-                                  }
-                                : {
-                                    level: 'good',
-                                    label: 'Worth acting on',
-                                    reason: `${gained} follower events over ${days} days`,
-                                  }
-                          }
-                          compact
-                        />
+                        <span className="text-xs" style={{ color: C.muted }} title={evidence.reason}>
+                          {evidence.label}
+                        </span>
                       </Td>
                     </tr>
                   );
@@ -219,14 +202,25 @@ export default async function GrowthPage({
           </div>
         )}
 
-        <Disclosure
-          summary={`Attribution, not causation: ${signal.total} follower events across ${signal.days} days, all time`}
-        >
-          A follower who arrives the day after a reel may have come from that reel, from a story,
-          from a search, or from someone else sharing you. Days are counted once per theme, so two
-          posts of one theme in the same week do not double count. At this volume the Evidence column
-          will read thin for a while, and it is telling you the truth. It firms up as the daily
-          snapshots accumulate.
+        <Note>
+          Where the {full(t.reported)} new followers Instagram reported in this period fall, each counted
+          once: {full(t.alone)} on days one theme covers alone, {full(t.shared)} on days shared by more than
+          one theme or by a theme and an untagged post, {full(t.untagged)} on days only untagged posts cover,
+          and {full(t.noPost)} on days no post covers. That adds up to {full(attribution.check)}. The shared
+          column lists the same followers against every theme that shares the day, so it does not add up
+          down the table and is not meant to.
+        </Note>
+
+        <Disclosure summary="Why this is exploratory, and what it cannot tell you">
+          This shows which posts came before the days followers arrived. It does not show that a theme
+          brought them. A follower who arrives the day after a reel may have come from that reel, from a
+          story, from a search, or from someone else sharing you, and Instagram reports only a daily
+          count, with no link between a follow and a post. Followers on shared days cannot be given to any
+          one theme, so they are listed apart and never split. {attribution.posts.untagged > 0
+            ? `${attribution.posts.untagged} of ${igPosts} Instagram posts in this period have no tag, so the days they cover cannot be read by theme at all.`
+            : 'Every Instagram post in this period is tagged.'}{' '}
+          No row is ever marked as worth acting on: with daily counts this small, the most a row can be
+          is worth a closer look.
         </Disclosure>
       </Panel>
     </div>

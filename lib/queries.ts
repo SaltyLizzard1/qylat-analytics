@@ -695,61 +695,9 @@ export async function getWeeklyFollowerGains(platform: string, w?: TimeWindow | 
   );
 }
 
-/**
- * Follower gain attributed to content themes.
- *
- * A post published on day D is credited with the follower gain from D through
- * D plus LOOKAHEAD_DAYS, because a follow rarely happens in the same minute as
- * the view. Days are deduplicated per theme, so two posts of the same theme in
- * one week do not double count the same day's followers.
- *
- * This is attribution, not causation, and with a small number of follower
- * events it is weak attribution. `attributed_days` is returned so the view can
- * show how thin the evidence is instead of implying precision.
- */
-export async function getThemeFollowerAttribution(lookaheadDays = 2): Promise<Row[]> {
-  const lookahead = Math.max(0, Math.min(Math.floor(lookaheadDays), 14));
-  return sql(`
-    WITH latest AS (
-      SELECT DISTINCT ON (post_id) post_id, views
-      FROM post_metrics ORDER BY post_id, recorded_on DESC
-    ),
-    tagged AS (
-      SELECT p.content_theme AS theme, p.published_at::date AS day
-      FROM content_posts p
-      WHERE p.content_theme IS NOT NULL AND p.content_theme <> ''
-        AND p.published_at IS NOT NULL AND ${notStory()}
-    ),
-    windows AS (
-      SELECT DISTINCT t.theme, (t.day + o.offs) AS day
-      FROM tagged t CROSS JOIN generate_series(0, ${lookahead}) AS o(offs)
-    ),
-    gains AS (
-      SELECT w.theme,
-             SUM(a.new_followers)::int      AS followers_gained,
-             COUNT(DISTINCT w.day)::int     AS attributed_days
-      FROM windows w
-      JOIN audience_snapshots a
-        ON a.recorded_on = w.day
-       AND a.platform = 'instagram'
-       AND a.new_followers IS NOT NULL
-      GROUP BY w.theme
-    ),
-    post_side AS (
-      SELECT p.content_theme AS theme,
-             COUNT(*)::int                    AS posts,
-             COALESCE(SUM(l.views), 0)::int   AS views
-      FROM content_posts p JOIN latest l ON l.post_id = p.id
-      WHERE p.content_theme IS NOT NULL AND p.content_theme <> '' AND ${notStory()}
-      GROUP BY p.content_theme
-    )
-    SELECT ps.theme, ps.posts, ps.views,
-           COALESCE(g.followers_gained, 0) AS followers_gained,
-           COALESCE(g.attributed_days, 0)  AS attributed_days
-    FROM post_side ps LEFT JOIN gains g ON g.theme = ps.theme
-    ORDER BY followers_gained DESC, views DESC
-  `);
-}
+// Followers set against content themes are in lib/theme-attribution.ts. The
+// query that was here credited one day's followers to every theme posted
+// near it, so the themes added up to more followers than existed.
 
 /**
  * Posts published and followers gained, per week, on the same weeks.
@@ -794,20 +742,6 @@ export async function getManualAudienceEntries(): Promise<Row[]> {
     ORDER BY recorded_on DESC, platform
     LIMIT 100
   `;
-}
-
-/**
- * How many distinct days carry an Instagram follower gain, to gate the theme
- * view. Instagram only: the sentence this feeds says "Instagram reported",
- * and theme attribution reads Instagram alone.
- */
-export async function getFollowerSignalStrength(): Promise<{ days: number; total: number }> {
-  const rows = await sql`
-    SELECT COUNT(*) FILTER (WHERE new_followers > 0)::int AS days,
-           COALESCE(SUM(new_followers), 0)::int AS total
-    FROM audience_snapshots WHERE new_followers IS NOT NULL AND platform = 'instagram'
-  `;
-  return { days: (rows[0]?.days as number) ?? 0, total: (rows[0]?.total as number) ?? 0 };
 }
 
 /** Existing themes from both tables, for the tagging dropdown. */
