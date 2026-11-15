@@ -195,7 +195,7 @@ function PlatformPanel({
                 >
                   <span>Post</span>
                   <span className="text-right">At {age}h</span>
-                  <span className="text-right">Lifetime</span>
+                  <span className="text-right">To date</span>
                   <span className="text-right">Reach</span>
                   <span className="text-right">Engagement</span>
                 </div>
@@ -271,7 +271,7 @@ function PostRow({ post, age, linked, linkedHref }: { post: FormatPost; age: num
       <Cell label={`At ${age}h`} strong={post.views_at_age !== null} muted={post.views_at_age === null}>
         {atAge}
       </Cell>
-      <Cell label="Lifetime">{compact(post.views)}</Cell>
+      <Cell label="To date">{compact(post.views)}</Cell>
       <Cell label="Reach">{post.reach === null || post.reach === 0 ? '·' : compact(post.reach)}</Cell>
       <Cell label="Engagement">{compact(post.engagement)}</Cell>
       {linked && linkedHref && (

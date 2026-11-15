@@ -184,14 +184,14 @@ export default async function AudiencePage({
             </Panel>
 
             <Panel
-              title={affected ? `New ${t.name} followers per week, as reported by Meta` : `New ${t.name} followers per week`}
+              title={affected ? `New ${t.name} followers per week, as reported by Meta` : `New ${t.name} followers per week, as reported`}
               description={t.gainsNote}
             >
               {includesOpeningStep(affected, period) && <ReportedGainsNote b={affected} />}
               <TrendChart
                 points={gainPoints}
                 color={platformColor(t.platform)}
-                valueLabel="New followers"
+                valueLabel="New followers, as reported"
                 emptyMessage="No follower gain history in this window yet."
               />
             </Panel>

@@ -133,7 +133,7 @@ export default async function GrowthPage({
           {openingStep && <ReportedGainsNote b={openingStep} />}
           <PairedTrend
             top={{ points: postPoints, label: 'Posts published', color: SERIES.general }}
-            bottom={{ points: followerPoints, label: 'New Instagram followers', color: platformColor('instagram') }}
+            bottom={{ points: followerPoints, label: 'New Instagram followers, as reported', color: platformColor('instagram') }}
           />
           </>
         )}

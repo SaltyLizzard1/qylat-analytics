@@ -44,6 +44,7 @@ import {
 } from '@/components/overview';
 import { AudienceStrip, FormatBars, Takeaway, TopPosts } from '@/components/insights';
 import { InfoTip } from '@/components/InfoTip';
+import { Definitions } from '@/components/Definitions';
 import { StatusBadge } from '@/components/status';
 import { severityGood, severityWarning, severityBad } from '@/lib/severity';
 import { THRESHOLDS, type Level } from '@/lib/status';
@@ -92,7 +93,7 @@ const TOP_INFO: Record<SocialPlatform, string> = {
   facebook:
     'The Facebook Page posts published in this window with the most views to date, from Meta’s API. An older post has had longer to collect views. Bars compare posts inside this account only.',
   'facebook-personal':
-    'The Facebook Profile posts published in this window with the most views, as read from Facebook’s Content Library at the last collection. Whether that figure is a lifetime total is not confirmed. Bars compare posts inside this account only.',
+    'The Facebook Profile posts published in this window with the most views, as read from Facebook’s Content Library at the last collection. Whether that figure is a total to date is not confirmed. Bars compare posts inside this account only.',
   youtube:
     'The YouTube videos published in this window with the most views to date, from the YouTube Data API. A view of a Short is counted when it starts to play, with no minimum watch time. An older video has had longer to collect views. Bars compare videos inside this account only.',
 };
@@ -541,7 +542,7 @@ export default async function DashboardPage({
             <span style={{ color: C.text, fontWeight: 600 }}>Three accounts, three sources.</span> Instagram and
             the Facebook Page come from Meta&apos;s API. The Facebook Profile is read from Facebook&apos;s own
             screens when you press Collect, so it is only as fresh as the last collection, and whether its figures
-            are lifetime totals is not confirmed. That is why top posts and formats are scaled inside each account.
+            are totals to date is not confirmed. That is why top posts and formats are scaled inside each account.
           </li>
           <li>
             <span style={{ color: C.text, fontWeight: 600 }}>No reach.</span> Meta returns zero reach for every
@@ -572,6 +573,8 @@ export default async function DashboardPage({
           </li>
         </ul>
       </Disclosure>
+
+      <Definitions />
     </div>
   );
 }

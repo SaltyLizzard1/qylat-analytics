@@ -526,10 +526,10 @@ export default async function RecentPage({
       </FilterBar>
 
       <Disclosure summary="Why this page exists, and why it is the one to trust for newer work">
-        Posts are compared at the same age after publishing, never on lifetime totals. A post from
+        Posts are compared at the same age after publishing, never on totals to date. A post from
         this week has had days to accumulate views; one from June has had months, so comparing their
-        running totals measures age rather than performance. Every other view that shows lifetime
-        figures says so in its own label. This is the one that answers whether your newer work is
+        running totals measures age rather than performance. Every other view that shows totals to date
+        says so in its own label. This is the one that answers whether your newer work is
         performing better.
       </Disclosure>
 
@@ -636,11 +636,11 @@ export default async function RecentPage({
               . Keep the two apart: a week where you published nothing can still grow your audience.
             </li>
             <li>
-              <span style={{ color: C.text, fontWeight: 600 }}>Lifetime winners.</span> The{' '}
+              <span style={{ color: C.text, fontWeight: 600 }}>Most viewed to date.</span> The{' '}
               <Link href={withPeriod('/dashboard/leaderboard', period)} style={{ color: C.text, textDecoration: 'underline' }}>
                 Leaderboard
               </Link>{' '}
-              ranks on cumulative views, which is the right measure for {'"'}what has reached the most
+              ranks on views to date, which is the right measure for {'"'}what has reached the most
               people ever{'"'} and the wrong one for {'"'}is my newer work better{'"'}.
             </li>
           </ul>

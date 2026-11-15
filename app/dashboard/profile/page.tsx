@@ -280,7 +280,7 @@ export default async function ProfilePage({
                 anywhere on this dashboard.
               </p>
               <p>
-                Whether a Content Library figure is a lifetime total or a total within the period
+                Whether a Content Library figure is a total to date or a total within the period
                 shown has not been verified. Each figure is shown as last read and is not compared
                 with earlier readings.
               </p>

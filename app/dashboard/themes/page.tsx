@@ -24,7 +24,7 @@ export const dynamic = 'force-dynamic';
  *     of every untagged post ever synced. Two counts, two labels.
  *   - how many posts carry each tag, which is output and says nothing about
  *     how they did.
- *   - each tag's median lifetime views so far, one chart per account, with
+ *   - each tag's median views to date, one chart per account, with
  *     the number of posts beside every bar.
  *
  * The views charts are current totals for posts of different ages, not an
@@ -94,7 +94,7 @@ export default async function ThemesPage({ searchParams }: { searchParams: Promi
           href: postsHref(s.theme, platform),
           title: `${pillarLabel(s.theme)} on ${platformLabel(platform)}: median ${full(
             Math.round(s.median_views ?? 0)
-          )} lifetime views so far across ${count}, posts of different ages. Click for the posts`,
+          )} views to date across ${count}, posts of different ages. Click for the posts`,
         };
       });
     return { platform, rows, bars, noFigure: rows.filter((s) => s.median_views === null) };
@@ -123,13 +123,13 @@ export default async function ThemesPage({ searchParams }: { searchParams: Promi
 
       {stats.length > 0 && (
         <>
-          <SectionHeading note={`Lifetime views so far · current totals, not matched by age · posts published ${phrase} · one chart per account`}>
+          <SectionHeading note={`Views to date · current totals, not matched by age · posts published ${phrase} · one chart per account`}>
             Views by tag
           </SectionHeading>
           <p className="text-sm px-4 py-3" style={{ ...CARD, color: C.text }}>
             <span style={{ fontWeight: 600 }}>Not an age-matched comparison.</span>{' '}
             <span style={{ color: C.muted }}>
-              Each bar is the middle post&apos;s lifetime views as they stand today. A tag whose posts are older has
+              Each bar is the middle post&apos;s views to date. A tag whose posts are older has
               had longer to collect views, so a longer bar does not show that a tag performs better. Open a bar to
               see each post with its publish date.
             </span>
@@ -138,18 +138,18 @@ export default async function ThemesPage({ searchParams }: { searchParams: Promi
             {accounts.map((a) => (
               <ChartCard
                 key={a.platform}
-                title={`${platformLabel(a.platform)}: median lifetime views so far, by tag`}
+                title={`${platformLabel(a.platform)}: median views to date, by tag`}
                 swatch={platformColor(a.platform)}
                 note="Current totals for posts of different ages. Click a bar for its posts"
                 info={
                   a.platform === 'instagram'
-                    ? 'The middle Instagram post for each tag, by lifetime views as of the last read from Meta’s API, for posts published in the window. Posts of different ages are mixed. Instagram’s API also reports fewer views for images and carousels than the app does. The number of posts is beside every bar. Stories are not counted.'
-                    : 'The middle Facebook Page post for each tag, by lifetime views as of the last read from Meta’s API, for posts published in the window. Posts of different ages are mixed. The number of posts is beside every bar. Stories are not counted.'
+                    ? 'The middle Instagram post for each tag, by views to date as of the last read from Meta’s API, for posts published in the window. Posts of different ages are mixed. Instagram’s API also reports fewer views for images and carousels than the app does. The number of posts is beside every bar. Stories are not counted.'
+                    : 'The middle Facebook Page post for each tag, by views to date as of the last read from Meta’s API, for posts published in the window. Posts of different ages are mixed. The number of posts is beside every bar. Stories are not counted.'
                 }
               >
                 <BarList
                   data={a.bars}
-                  valueLabel="Median lifetime views so far"
+                  valueLabel="Median views to date"
                   emptyMessage={
                     a.rows.length === 0
                       ? `No tagged ${platformLabel(a.platform)} post was published in this window.`
@@ -219,7 +219,7 @@ export default async function ThemesPage({ searchParams }: { searchParams: Promi
             The tags are {PILLARS.map((p) => p.label).join(', ')}. Hover a tag button to see what it covers.
           </li>
           <li>
-            Views are each post&apos;s lifetime total so far. Posts of different ages are mixed, so nothing here is
+            Views are each post&apos;s total to date. Posts of different ages are mixed, so nothing here is
             an age-matched comparison, and no tag is ranked against another.
           </li>
           <li>
@@ -325,7 +325,7 @@ function NeedsTagging({
                       <PlatformChip platform={p.platform} />
                       {p.format && <QuietChip>{formatLabel(p.format)}</QuietChip>}
                       <span>{shortDate(p.published_at)}</span>
-                      <span>{p.views === null ? 'No views figure' : `${full(p.views)} lifetime views so far`}</span>
+                      <span>{p.views === null ? 'No views figure' : `${full(p.views)} views to date`}</span>
                     </p>
                   </div>
                 </div>

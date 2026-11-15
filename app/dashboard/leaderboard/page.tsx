@@ -87,7 +87,7 @@ export default async function LeaderboardPage({
 
       <Panel
         title={`Top ${Math.min(rows.length, 30)} posts published ${periodPhrase(period)}`}
-        description="Ranked by lifetime views as they stand today."
+        description="Ranked by views to date, each as of its own last read."
       >
         {rows.length === 0 ? (
           <Empty message="No posts synced yet. Run the Meta sync first." />

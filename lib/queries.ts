@@ -292,18 +292,22 @@ export async function getPlatformComparison(w?: TimeWindow | null): Promise<Row[
     post_stats AS (
       SELECT
         p.platform,
-        COUNT(*)::int                          AS posts,
-        COALESCE(SUM(l.views), 0)::int         AS views,
-        COALESCE(ROUND(AVG(l.views)), 0)::int  AS avg_views,
-        COALESCE(SUM(l.engagement), 0)::int    AS engagement,
-        COALESCE(SUM(l.reach), 0)::int         AS reach
+        COUNT(*)::int                  AS posts,
+        -- No COALESCE: an account whose posts carry no figure has no total,
+        -- which is not the same as a total of zero.
+        SUM(l.views)::int              AS views,
+        COUNT(l.views)::int            AS views_known,
+        ROUND(AVG(l.views))::int       AS avg_views,
+        SUM(l.engagement)::int         AS engagement,
+        COUNT(l.engagement)::int       AS engagement_known,
+        SUM(l.reach)::int              AS reach
       FROM content_posts p JOIN latest l ON l.post_id = p.id
       WHERE ${notStory()} ${windowSql(w ?? null, 'p.published_at')}
       GROUP BY p.platform
     )
     SELECT
       u.platform,
-      s.posts, s.views, s.avg_views, s.engagement, s.reach,
+      s.posts, s.views, s.views_known, s.avg_views, s.engagement, s.engagement_known, s.reach,
       (s.platform IS NOT NULL) AS has_posts
     FROM used u LEFT JOIN post_stats s ON s.platform = u.platform
     ORDER BY COALESCE(s.views, -1) DESC, u.platform

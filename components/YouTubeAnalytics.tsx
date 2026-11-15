@@ -38,7 +38,7 @@ export function YouTubeAnalytics({ data, period }: { data: WindowAnalytics | nul
   const s = summarise(data.days, period.startDate, period.endDate, data.dataThrough);
   const purgeOn =
     conn && conn.status !== 'connected' ? new Date(Date.parse(conn.verifiedAt ?? conn.connectedAt) + 30 * 86_400_000).toISOString() : null;
-  const windowLabel = `${period.label}, activity on those days, not lifetime`;
+  const windowLabel = `${period.label}, activity on those days, not totals to date`;
   const val = (n: number | null, f: (v: number) => string = full) => (n === null ? NA : f(n));
 
   const gainedPoints = data.days.filter((d) => d.gained !== null).map((d) => ({ label: shortDate(d.day), value: d.gained as number }));
@@ -105,7 +105,7 @@ export function YouTubeAnalytics({ data, period }: { data: WindowAnalytics | nul
 
       <Panel
         title="Where YouTube views came from"
-        description={`Views by traffic source, ${period.label.toLowerCase()}. Activity in the window, not lifetime.`}
+        description={`Views by traffic source, ${period.label.toLowerCase()}. Activity in the window, not totals to date.`}
         detail={{
           summary: 'What this report can and cannot say',
           children: (

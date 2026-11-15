@@ -5,6 +5,7 @@ import { BarList, Panel, Note, PageHeader, Disclosure, type BarDatum } from '@/c
 import { DataRows, Chip, Sub, type Column } from '@/components/DataRows';
 import { Donut, type Slice } from '@/components/Donut';
 import { C, compact, platformLabel, platformColor } from '@/lib/theme';
+import { TERMS, figure } from '@/lib/definitions';
 import type { Row } from '@/lib/queries';
 
 export const dynamic = 'force-dynamic';
@@ -33,13 +34,21 @@ export default async function PlatformsPage({
   const measured = platforms.filter((r) => r.has_posts);
   const unmeasured = platforms.filter((r) => !r.has_posts);
 
+  // "37 posts", or "35 of 37 posts" when some carry no views figure.
+  const counted = (r: Row) =>
+    Number(r.views_known) < Number(r.posts) ? `${r.views_known} of ${r.posts} posts` : `${r.posts} posts`;
+
+  // A bar only where a figure exists. An account whose posts carry no views
+  // figure is listed in the table as having none, never drawn at zero.
+  const withViews = measured.filter((r) => r.views !== null && r.views !== undefined);
+
   const bar = (r: Row, field: 'avg_views' | 'views'): BarDatum => ({
     key: `${field}-${r.platform}`,
     label: platformLabel(r.platform as string),
-    value: (r[field] as number) ?? 0,
-    meta: `${r.posts} posts`,
+    value: r[field] as number,
+    meta: counted(r),
     color: platformColor(r.platform as string),
-    title: `${platformLabel(r.platform as string)}: ${r[field]} across ${r.posts} posts`,
+    title: `${platformLabel(r.platform as string)}: ${r[field]} across ${counted(r)}`,
   });
 
   const clickBars: BarDatum[] = clicks.map((r) => ({
@@ -82,25 +91,25 @@ export default async function PlatformsPage({
     },
     {
       key: 'views',
-      label: 'Views',
+      label: TERMS.viewsToDate,
       align: 'right',
-      width: '5rem',
-      render: (r) => (r.has_posts ? compact(r.views as number) : dash),
+      width: '6rem',
+      render: (r) => (r.has_posts ? figure(r.views as number | null, compact) : dash),
     },
     {
       key: 'avg_views',
-      label: 'Avg views',
+      label: 'Average per post, to date',
       align: 'right',
-      width: '6rem',
+      width: '7rem',
       bold: true,
-      render: (r) => (r.has_posts ? compact(r.avg_views as number) : dash),
+      render: (r) => (r.has_posts ? figure(r.avg_views as number | null, compact) : dash),
     },
     {
       key: 'engagement',
-      label: 'Engagement',
+      label: 'Engagement to date',
       align: 'right',
       width: '6.5rem',
-      render: (r) => (r.has_posts ? compact(r.engagement as number) : dash),
+      render: (r) => (r.has_posts ? figure(r.engagement as number | null, compact) : dash),
     },
     {
       key: 'source',
@@ -131,8 +140,8 @@ export default async function PlatformsPage({
       <PeriodPicker period={period} />
 
       <Panel
-        title="Average lifetime views per post"
-        description={`Posts published ${periodPhrase(period)}, lifetime views as of today.`}
+        title="Average views to date per post"
+        description={`Posts published ${periodPhrase(period)}, views to date as of each post's last read.`}
         detail={{
           summary: 'Why this is not a like-for-like comparison',
           children:
@@ -140,20 +149,20 @@ export default async function PlatformsPage({
         }}
       >
         <BarList
-          data={measured.map((r) => bar(r, 'avg_views'))}
-          valueLabel="Average views per post"
+          data={withViews.map((r) => bar(r, 'avg_views'))}
+          valueLabel="Average views to date per post"
         />
       </Panel>
 
       <Panel
-        title="Share of all views"
-        description="Part to whole. Which platform your total attention actually comes from."
+        title="Share of views to date"
+        description={`Part to whole, across posts published ${periodPhrase(period)}. Which platform your total attention actually comes from.`}
       >
-        <Donut data={viewSlices} valueLabel="Share of views" emptyMessage="No views recorded yet." />
+        <Donut data={viewSlices} valueLabel="Share of views to date" emptyMessage="No views recorded yet." />
       </Panel>
 
-      <Panel title="Total lifetime views" description={`Raw volume across posts published ${periodPhrase(period)}, for context only.`}>
-        <BarList data={measured.map((r) => bar(r, 'views'))} valueLabel="Total views" />
+      <Panel title="Views to date, added up" description={`Raw volume across posts published ${periodPhrase(period)}, for context only.`}>
+        <BarList data={withViews.map((r) => bar(r, 'views'))} valueLabel="Views to date" />
       </Panel>
 
       <Panel
