@@ -542,7 +542,13 @@ export function PageHeader({
   title,
   lead,
   meta,
+  eyebrow,
+  inline = false,
 }: {
+  /** A small label over the title, naming the product area. */
+  eyebrow?: string;
+  /** Title on the left and the freshness indicators on the right, on one line. */
+  inline?: boolean;
   title: string;
   lead?: string;
   /**
@@ -556,12 +562,15 @@ export function PageHeader({
   meta?: { label: string; value: string }[];
 }) {
   return (
-    <div className="flex flex-col gap-2">
-      <h1 style={{ ...TITLE, fontWeight: 500, fontSize: 'clamp(1.375rem, 3.4vw, 1.625rem)', lineHeight: 1.15 }}>{title}</h1>
+    <div className={inline ? 'flex flex-wrap items-end justify-between gap-x-8 gap-y-3' : 'flex flex-col gap-2'}>
+      <div>
+        {eyebrow && <p style={{ ...EYEBROW, color: C.accent, marginBottom: 4 }}>{eyebrow}</p>}
+        <h1 style={{ ...TITLE, fontWeight: 500, fontSize: inline ? 'clamp(1.625rem, 3.6vw, 2rem)' : 'clamp(1.375rem, 3.4vw, 1.625rem)', lineHeight: 1.1, letterSpacing: '-0.025em' }}>{title}</h1>
+      </div>
       {meta && meta.length > 0 && (
         // Data freshness: compact label and timestamp pairs, each behind a
         // small marker, so they read as facts about the data, not controls.
-        <dl className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <dl className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${inline ? 'lg:justify-end lg:max-w-[46rem]' : ''}`}>
           {meta.map((m) => (
             <div key={m.label} className="flex items-center gap-1.5">
               <span aria-hidden style={{ width: 5, height: 5, borderRadius: RADIUS.pill, border: `1px solid ${C.muted}`, flexShrink: 0 }} />

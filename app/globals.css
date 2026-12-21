@@ -19,8 +19,8 @@
   color-scheme: dark;
 }
 body {
-  background-color: #0C111B;
-  color: #F1F5F9;
+  background-color: #070B14;
+  color: #D9DEE7;
   font-family: system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -34,6 +34,11 @@ body {
   16px for body and captions.
 */
 .dash {
+  /* Deep midnight with a faint navy glow from the top left. */
+  background:
+    radial-gradient(1100px 520px at 18% -8%, rgba(38, 72, 128, 0.22), transparent 70%),
+    radial-gradient(900px 480px at 100% 0%, rgba(30, 52, 96, 0.14), transparent 70%),
+    #070B14 !important;
   font-family: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 15px;
   line-height: 1.5;
@@ -109,9 +114,9 @@ textarea:focus-visible {
 input,
 select,
 textarea {
-  background-color: #141D2A;
-  color: #F1F5F9;
-  border-color: #283344;
+  background-color: #111A2B;
+  color: #D9DEE7;
+  border-color: #1F2B40;
 }
 ::placeholder {
   color: #64748B;
@@ -131,7 +136,7 @@ svg a.mark:focus-visible .hit {
 }
 .row-link:hover {
   /* C.neutral */
-  background-color: #1A2433;
+  background-color: #172238;
 }
 /* A card that is a link answers the pointer with its edge, not with a float. */
 .lift {
@@ -139,8 +144,8 @@ svg a.mark:focus-visible .hit {
 }
 .lift:hover,
 .lift:focus-within {
-  border-color: #3A4659 !important;
-  background-color: #172131 !important;
+  border-color: #2E3E58 !important;
+  background-color: #131E33 !important;
 }
 details > summary {
   list-style: none;
@@ -174,15 +179,15 @@ details > summary::-webkit-details-marker {
   transition: background-color 120ms ease, color 120ms ease;
 }
 .shell-nav-link:hover {
-  background-color: #172131;
-  color: #F1F5F9;
+  background-color: #131E33;
+  color: #D9DEE7;
 }
 .dash ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 .dash ::-webkit-scrollbar-thumb {
-  background: #283344;
+  background: #1F2B40;
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;

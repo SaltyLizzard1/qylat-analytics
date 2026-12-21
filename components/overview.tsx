@@ -6,6 +6,7 @@ import { THRESHOLDS } from '@/lib/status';
 import {
   C,
   FONT,
+  METRIC,
   CARD,
   EYEBROW,
   RADIUS,
@@ -206,7 +207,7 @@ export function MetricCard({
       </div>
       <p
         className="tabular-nums"
-        style={{ ...TITLE, fontWeight: 500, fontSize: words ? '1.5rem' : 'clamp(1.9rem, 5.2vw, 2.5rem)', lineHeight: 1.05, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}
+        style={{ ...METRIC, fontSize: words ? '1.5rem' : 'clamp(2rem, 5.2vw, 2.75rem)', lineHeight: 1.05 }}
       >
         {href ? (
           <Link

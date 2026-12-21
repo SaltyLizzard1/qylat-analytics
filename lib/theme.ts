@@ -12,41 +12,64 @@ import { DASHBOARD_TZ } from '@/lib/period';
  * primary text 15.5 to 1, secondary text 6.6 to 1, the accent 10.1 to 1.
  */
 export const C = {
-  /** The canvas behind everything. */
-  page: '#0C111B',
-  /** The navigation sidebar: between the canvas and a panel. */
-  sidebar: '#101722',
-  /** Card and panel surface. */
-  card: '#141D2A',
+  /** The canvas: deep midnight. A faint navy glow is added in app/globals.css. */
+  page: '#070B14',
+  /** The navigation sidebar: a step above the canvas. */
+  sidebar: '#0A101C',
+  /**
+   * Card and panel surface as a single colour, for anything that needs one
+   * (mixing a marker centre, an input). Panels themselves use the gradient in
+   * `CARD`, which runs from a touch lighter than this to a touch darker.
+   */
+  card: '#111A2B',
   /** Thin borders: panel edges, dividers and inputs. */
-  border: '#283344',
-  /** Primary text. 15.5 to 1 on a panel. */
-  text: '#F1F5F9',
-  /** Secondary text. 6.6 to 1 on a panel. */
-  muted: '#94A3B8',
-  /** Insets, tracks, quiet chips and hovered rows: a step above the panel. */
-  neutral: '#1A2433',
+  border: '#1F2B40',
+  /** Primary text: soft platinum, 12.9 to 1 on a panel. */
+  text: '#D9DEE7',
+  /** Secondary text. 5.9 to 1 on a panel. */
+  muted: '#8A97AB',
+  /** Insets, quiet chips and hovered rows: a step above the panel. */
+  neutral: '#172238',
   /**
    * The interface accent: selected controls, primary buttons, focus rings and
    * the current page in the sidebar. Never a data mark and never a status.
-   * Validated on the panel: 15 or more from every identity hue.
    */
   accent: '#72D5EF',
   /** A wash of the accent, for a selected segment in a toolbar. */
   accentWash: 'rgba(114, 213, 239, 0.12)',
+  /** Key metric figures: luminous ice blue, 13.6 to 1 on a panel. */
+  metric: '#BDEBFA',
+  /**
+   * Direction of a change against an earlier reading or period, always with
+   * an arrow and a sign beside it, never alone and never as a chart mark.
+   * Up is emerald, down is muted coral. Both clear every identity hue on the
+   * panel at the normal-vision floor of 15. Direction only: a fall is not
+   * called bad, and a status still comes only from lib/status.ts.
+   */
+  up: '#4FD1A1',
+  down: '#EAA0A6',
+  /** Analytical insight accent: champagne gold, 9.7 to 1 on a panel. */
+  insight: '#D8BE88',
   /** Primary buttons. The accent, under its older name. */
   ink: '#72D5EF',
   /** A raised surface on ink. */
   inkRaised: '#9BE2F4',
   /** Text on ink: the canvas colour. */
-  onInk: '#0C111B',
+  onInk: '#070B14',
   /** Secondary text on ink. */
   onInkMuted: '#1E2A3A',
   /** The frame around the content: the sidebar. */
-  header: '#101722',
+  header: '#0A101C',
   /** Secondary text on the frame. */
-  onHeaderMuted: '#94A3B8',
+  onHeaderMuted: '#8A97AB',
 } as const;
+
+/**
+ * The panel surface: a navy gradient from slightly lighter at the top to
+ * slightly darker at the foot, and a faint top highlight inside the border.
+ * The only dimensionality in the interface; there is no drop shadow.
+ */
+export const SURFACE = 'linear-gradient(180deg, #14203A 0%, #0F1727 100%)';
 
 /**
  * Three typefaces, three jobs, all served from app/fonts by next/font/local.
@@ -72,13 +95,23 @@ export const MONO = {
 export const SHADOW = 'none';
 
 /** Restrained corners. */
-export const RADIUS = { sm: '4px', md: '5px', lg: '6px', pill: '999px' } as const;
+export const RADIUS = { sm: '4px', md: '6px', lg: '10px', pill: '999px' } as const;
 
 export const CARD = {
-  background: C.card,
+  background: SURFACE,
   borderRadius: RADIUS.lg,
   border: `1px solid ${C.border}`,
-  boxShadow: SHADOW,
+  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.035)',
+} as const;
+
+/** A key figure: the display face in luminous ice blue. */
+export const METRIC = {
+  fontFamily: 'var(--font-display), var(--font-inter), system-ui, sans-serif',
+  color: '#BDEBFA',
+  fontWeight: 500,
+  letterSpacing: '-0.03em',
+  fontVariantNumeric: 'tabular-nums',
+  textShadow: '0 0 24px rgba(114, 213, 239, 0.18)',
 } as const;
 
 export const HEADING = {

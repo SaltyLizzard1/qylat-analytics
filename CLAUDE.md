@@ -19,18 +19,42 @@ Neutrals only, all in `C` in `lib/theme.ts`. Use the tokens, never the hex.
 The interface is dark: stepped surfaces separated by hairlines, no shadows,
 small corners (`RADIUS` 4, 6 and 8px).
 
-- Canvas: `C.page` `#0C111B`
-- Sidebar: `C.sidebar` `#101722`, between the canvas and a panel
-- Card and panel surface: `C.card` `#141D2A`, outlined by `C.border` (`CARD`)
-- Thin borders, dividers and inputs: `C.border` `#283344`
-- Primary text: `C.text` `#F1F5F9` (15.5 to 1 on a panel). Secondary text:
-  `C.muted` `#94A3B8` (6.6 to 1)
-- Insets, quiet chips, hovered rows: `C.neutral` `#1A2433`
-- Accent: `C.accent` `#72D5EF`, also exported as `C.ink`, for selected
-  controls (as `C.accentWash` with accent text), primary buttons, focus rings
-  and the current page in the sidebar, with `C.onInk` `#0C111B` on a filled
-  accent. Never a data mark, never a status. 15 or more from every identity
-  hue on the panel.
+- Canvas: `C.page` `#070B14`, deep midnight, with a faint navy glow in
+  `app/globals.css`
+- Sidebar: `C.sidebar` `#0A101C`
+- Panels: `CARD`, a navy gradient (`SURFACE`, `#14203A` to `#0F1727`) inside
+  a `C.border` `#1F2B40` edge with a faint inner top highlight. `C.card`
+  `#111A2B` is the single-colour stand-in for mixing and inputs. No drop
+  shadows
+- Primary text: `C.text` `#D9DEE7`, soft platinum (12.9 to 1 on a panel).
+  Secondary text: `C.muted` `#8A97AB` (5.9 to 1)
+- Insets, quiet chips, hovered rows: `C.neutral` `#172238`
+- Key figures: `METRIC`, the display face in `C.metric` `#BDEBFA`, ice blue
+- Accent: `C.accent` `#72D5EF` for selected controls, primary buttons, focus
+  rings and the current page. Never a data mark, never a status
+- Insight accent: `C.insight` `#D8BE88`, champagne gold, for the "In short"
+  band and the featured top post label only
+
+### Direction of a change (owner's decision, 2026-12-21)
+
+A change against an earlier reading or period may show its direction in
+`C.up` `#4FD1A1` (emerald) or `C.down` `#EAA0A6` (muted coral), always with
+an arrow and the signed figure, never alone, never as a chart mark. This
+replaces the earlier rule that a change is stated only in ink. It is
+direction, not a verdict: a fall is not labelled bad, and a status still
+comes only from `lib/status.ts`. Both clear every identity hue at 15 on the
+panel. Coral is 14.8 from status amber, accepted because it is never a
+status and always carries an arrow.
+
+### Follower trends
+
+The Overview's audience chart (`components/audience.tsx`) puts every account
+on one shared scale, the change from its own first reading in the window,
+with readings placed by date. Never scale each account to its own range: a
+1% and an 11% rise then draw the same line. Draw only stored readings: two
+readings are a dashed, labelled two-point comparison, one reading draws
+nothing. Daily gains are labelled by their source (`Meta` for Instagram and
+the Page, otherwise "the platform"), never Meta by default.
 
 Identity is a 6px dot beside a name (`PlatformChip`, `MetricCard` `accent`,
 `ChartCard` `swatch`), never a tinted pill or a thick coloured border.

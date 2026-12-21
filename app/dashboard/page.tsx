@@ -42,7 +42,8 @@ import {
   PlatformChip,
   SampleChip,
 } from '@/components/overview';
-import { AudienceStrip, FormatBars, Takeaway, TopPosts } from '@/components/insights';
+import { FormatBars, Takeaway, TopPosts } from '@/components/insights';
+import { AudiencePanel } from '@/components/audience';
 import { InfoTip } from '@/components/InfoTip';
 import { Definitions } from '@/components/Definitions';
 import { StatusBadge } from '@/components/status';
@@ -232,6 +233,8 @@ export default async function DashboardPage({
     <div className="space-y-4">
       <PageHeader
         title="Overview"
+        eyebrow="Social performance intelligence"
+        inline
         meta={[
           { label: 'Instagram and Page synced', value: fresh.meta ? shortDateTime(fresh.meta) : 'never' },
           { label: 'Profile collected', value: fresh.profile ? shortDateTime(fresh.profile) : 'never' },
@@ -251,64 +254,11 @@ export default async function DashboardPage({
         how={`Two facts taken from the figures below, never a recommendation. The first is the post count against the window before, for the accounts whose earlier window exists. The second names the format with the highest median views ${age} hours after publishing, and only when at least two formats on one account have ${THRESHOLDS.minSamplePosts} or more posts to compare. Those cut-offs are provisional sample-size rules, not benchmarks.`}
       />
 
-      <AudienceStrip
+      <AudiencePanel
         accounts={followers.filter((f) => shown.includes(f.platform))}
+        window={period}
         hrefFor={(p) => link(p === 'facebook-personal' ? '/dashboard/profile' : '/dashboard/audience', { back: 'overview' })}
       />
-
-      <SectionHeading note={`Views to date, each as of its own last read · ${published} · each account on its own scale`}>
-        What worked: top posts
-      </SectionHeading>
-      <div className={`grid grid-cols-1 ${single ? '' : across} gap-3`}>
-        {shown.map((p) => (
-          <TopPosts
-            key={p}
-            platform={p}
-            posts={detail.filter((d) => d.platform === p)}
-            hrefFor={(post) => `${link('/dashboard/posts', { platform: p, origin })}#post-${post.platform}-${post.id}`}
-            allHref={link('/dashboard/posts', { platform: p, origin })}
-            info={TOP_INFO[p]}
-          />
-        ))}
-      </div>
-
-      <SectionHeading note={`Median views ${age} hours after publishing · ${published} · each account on its own scale`}>
-        What worked: formats at the same age
-      </SectionHeading>
-      <div className={`grid grid-cols-1 ${single ? '' : across} gap-3`}>
-        {apiShown.map((p) => (
-          <FormatBars
-            key={p}
-            platform={p}
-            age={age}
-            rows={formats.filter((f) => f.platform === p)}
-            empty={sameAgeEmpty(
-              age,
-              period.kind === 'rolling' ? period.days * 24 : null,
-              detail.filter((d) => d.platform === p).map((d) => d.published_at)
-            )}
-            hrefFor={(format) => `${link('/dashboard/formats', { back: 'overview' })}#format-${p}-${format}`}
-            caveat={p === 'instagram' ? 'The API under-counts images and carousels against the app, so this favours reels.' : undefined}
-            info={`Each format’s middle post, measured ${age} hours after it was published, so a new post is not compared with an old one. Only posts at least ${age} hours old with a reading that young count. A format with fewer than ${THRESHOLDS.minSamplePosts} such posts is marked small sample and is not judged. Instagram’s API reports fewer views for images and carousels than the app does.`}
-          />
-        ))}
-        {profileShown && (
-          <section className="p-4" style={CARD}>
-            <PlatformChip platform="facebook-personal" />
-            <p className="text-sm mt-2" style={{ color: C.text, fontWeight: 600 }}>
-              Not in this comparison
-            </p>
-            <p className="text-xs mt-1 leading-relaxed" style={{ color: C.muted }}>
-              The Profile is read when you press Collect, so it has no reading at a fixed age. Its posts are in the
-              top posts above and on the{' '}
-              <Link href={link('/dashboard/profile', { back: 'overview' })} style={{ color: C.text, textDecoration: 'underline' }}>
-                Profile page
-              </Link>
-              .
-            </p>
-          </section>
-        )}
-      </div>
 
       <SectionHeading note={`${period.label}${comparing ? ` against ${period.compareLabel}` : ', comparison off'}`}>
         What changed
@@ -370,6 +320,61 @@ export default async function DashboardPage({
             />
           )}
         </MetricCard>
+      </div>
+
+
+      <SectionHeading note={`Views to date, each as of its own last read · ${published} · each account on its own scale`}>
+        Top performing content
+      </SectionHeading>
+      <div className={`grid grid-cols-1 ${single ? '' : across} gap-3`}>
+        {shown.map((p) => (
+          <TopPosts
+            key={p}
+            platform={p}
+            posts={detail.filter((d) => d.platform === p)}
+            hrefFor={(post) => `${link('/dashboard/posts', { platform: p, origin })}#post-${post.platform}-${post.id}`}
+            allHref={link('/dashboard/posts', { platform: p, origin })}
+            info={TOP_INFO[p]}
+          />
+        ))}
+      </div>
+
+      <SectionHeading note={`Median views ${age} hours after publishing · ${published} · each account on its own scale`}>
+        What worked: formats at the same age
+      </SectionHeading>
+      <div className={`grid grid-cols-1 ${single ? '' : across} gap-3`}>
+        {apiShown.map((p) => (
+          <FormatBars
+            key={p}
+            platform={p}
+            age={age}
+            rows={formats.filter((f) => f.platform === p)}
+            empty={sameAgeEmpty(
+              age,
+              period.kind === 'rolling' ? period.days * 24 : null,
+              detail.filter((d) => d.platform === p).map((d) => d.published_at)
+            )}
+            hrefFor={(format) => `${link('/dashboard/formats', { back: 'overview' })}#format-${p}-${format}`}
+            caveat={p === 'instagram' ? 'The API under-counts images and carousels against the app, so this favours reels.' : undefined}
+            info={`Each format’s middle post, measured ${age} hours after it was published, so a new post is not compared with an old one. Only posts at least ${age} hours old with a reading that young count. A format with fewer than ${THRESHOLDS.minSamplePosts} such posts is marked small sample and is not judged. Instagram’s API reports fewer views for images and carousels than the app does.`}
+          />
+        ))}
+        {profileShown && (
+          <section className="p-4" style={CARD}>
+            <PlatformChip platform="facebook-personal" />
+            <p className="text-sm mt-2" style={{ color: C.text, fontWeight: 600 }}>
+              Not in this comparison
+            </p>
+            <p className="text-xs mt-1 leading-relaxed" style={{ color: C.muted }}>
+              The Profile is read when you press Collect, so it has no reading at a fixed age. Its posts are in the
+              top posts above and on the{' '}
+              <Link href={link('/dashboard/profile', { back: 'overview' })} style={{ color: C.text, textDecoration: 'underline' }}>
+                Profile page
+              </Link>
+              .
+            </p>
+          </section>
+        )}
       </div>
 
       <SectionHeading note={`Totals to date · ${published} · grouped by publish week · click a bar for its posts`}>

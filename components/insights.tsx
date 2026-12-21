@@ -12,6 +12,7 @@ import {
   C,
   CARD,
   EYEBROW,
+  METRIC,
   RADIUS,
   TITLE,
   formatColor,
@@ -43,10 +44,14 @@ export function Takeaway({ sentences, how }: { sentences: string[]; how: string 
   return (
     <section
       className="relative pl-3.5 pr-3 py-2.5 flex flex-col sm:flex-row sm:items-start gap-x-4 gap-y-1"
-      style={{ ...CARD, boxShadow: `inset 2px 0 0 ${C.accent}` }}
+      style={{
+        ...CARD,
+        background: `linear-gradient(90deg, rgba(216, 190, 136, 0.08) 0%, rgba(216, 190, 136, 0) 40%), ${CARD.background}`,
+        boxShadow: `inset 2px 0 0 ${C.insight}`,
+      }}
     >
-      <p className="flex-shrink-0 sm:pt-0.5" style={{ ...EYEBROW, color: C.accent }}>
-        In short
+      <p className="flex-shrink-0 sm:pt-0.5 inline-flex items-center gap-1.5" style={{ ...EYEBROW, color: C.insight }}>
+        <span aria-hidden>◆</span> In short
       </p>
       <p className="text-xs flex-1 min-w-0" style={{ color: C.text, lineHeight: 1.55, maxWidth: '96ch' }}>
         {sentences.join(' ')}
@@ -188,10 +193,12 @@ export function AudienceStrip({
                 // net change above is the one read first.
                 <details className="relative mt-1" style={{ zIndex: 2 }}>
                   <summary className="text-xs inline-flex items-center gap-1 cursor-pointer" style={{ color: C.muted }}>
-                    <span aria-hidden style={{ fontSize: '0.55rem' }}>▶</span> Meta-reported gains
+                    <span aria-hidden style={{ fontSize: '0.55rem' }}>▶</span>{' '}
+                    {a.platform === 'instagram' || a.platform === 'facebook' ? 'Meta-reported gains' : 'Platform-reported gains'}
                   </summary>
                   <p className="text-xs mt-1" style={{ color: C.muted }}>
-                    <span className="tabular-nums" style={{ color: C.text }}>{full(a.reported.gained)}</span> new reported by Meta, before unfollows
+                    <span className="tabular-nums" style={{ color: C.text }}>{full(a.reported.gained)}</span> new reported by{' '}
+                    {a.platform === 'instagram' || a.platform === 'facebook' ? 'Meta' : 'the platform'}, before unfollows
                   </p>
                 </details>
               )}
@@ -214,7 +221,7 @@ function followerTip(a: FollowerSeries): string {
       )} to ${full(a.net.to.followers)} on ${shortDate(a.net.to.recorded_on)}. Unfollows are already taken off.`
     : 'Net change needs two totals inside the window, and this window holds fewer.';
   const reported = a.reported
-    ? ` Separately, Meta reported ${full(a.reported.gained)} new followers across ${a.reported.days} days, ${shortDate(
+    ? ` Separately, ${a.platform === 'instagram' || a.platform === 'facebook' ? 'Meta' : 'the platform'} reported ${full(a.reported.gained)} new followers across ${a.reported.days} days, ${shortDate(
         a.reported.from
       )} to ${shortDate(a.reported.to)}. That counts people who followed and takes nothing off for people who left.`
     : ' This account reports no daily gains, so the net change is the only figure.';
@@ -275,45 +282,90 @@ export function TopPosts({
       ) : top.length === 0 ? (
         <ChartEmpty>No {platformLabel(platform)} post in this window has a views figure yet.</ChartEmpty>
       ) : (
-        <ol className="flex flex-col">
-          {top.map((p, rank) => (
-            <li key={p.id}>
+        <>
+          {/* The leading post, featured: picture, full first line, figure. */}
+          {(() => {
+            const p = top[0];
+            return (
               <Link
                 href={hrefFor(p)}
-                className="grid items-center gap-x-2.5 row-link px-2 py-1.5 -mx-2"
-                style={{ textDecoration: 'none', borderRadius: RADIUS.md, gridTemplateColumns: '1.1rem auto minmax(0, 1fr) auto' }}
+                className="lift grid gap-3 p-2.5 -mx-1 mb-2"
+                style={{
+                  textDecoration: 'none',
+                  borderRadius: RADIUS.md,
+                  gridTemplateColumns: 'auto minmax(0, 1fr)',
+                  background: 'rgba(7, 11, 20, 0.35)',
+                  border: `1px solid ${C.border}`,
+                }}
                 aria-label={`${oneLine(p.caption, 60)}: ${full(p.views)} views to date. Open in the post list`}
               >
-                <span aria-hidden className="text-xs num" style={{ color: C.muted, textAlign: 'right' }}>
-                  {rank + 1}
-                </span>
-                <PostPicture id={p.id} platform={p.platform} src={p.thumbnail_url} publishedAt={p.published_at} label={platformLabel(p.platform)} size={34} />
-                <span className="min-w-0">
-                  <span className="block text-xs truncate" style={{ color: C.text, fontWeight: 500 }}>
+                <PostPicture id={p.id} platform={p.platform} src={p.thumbnail_url} publishedAt={p.published_at} label={platformLabel(p.platform)} size={60} />
+                <span className="min-w-0 flex flex-col">
+                  <span className="text-xs" style={{ color: C.insight, fontWeight: 500, letterSpacing: '0.06em' }}>
+                    <span className="num">1</span> · TOP POST
+                  </span>
+                  <span className="text-xs mt-0.5" style={{ color: C.text, fontWeight: 500, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                     {oneLine(p.caption)}
                   </span>
-                  <span style={{ display: 'block', height: 3, marginTop: 5 }}>
-                    <span
-                      style={{
-                        display: 'block',
-                        height: '100%',
-                        width: `${Math.max(((p.views ?? 0) / max) * 100, (p.views ?? 0) > 0 ? 2 : 0)}%`,
-                        background: color,
-                        borderRadius: RADIUS.pill,
-                      }}
-                    />
+                  <span className="flex items-baseline gap-1.5 mt-1">
+                    <span style={{ ...METRIC, fontSize: '1.5rem', lineHeight: 1.1 }}>{full(p.views)}</span>
+                    <span className="text-xs" style={{ color: C.muted }}>
+                      views to date
+                    </span>
+                  </span>
+                  <span style={{ display: 'block', height: 3, marginTop: 6 }}>
+                    <span style={{ display: 'block', height: '100%', width: '100%', background: color, borderRadius: RADIUS.pill, boxShadow: `0 0 12px ${color}55` }} />
                   </span>
                   <span className="block mt-1" style={{ color: C.muted, fontSize: '0.75rem' }}>
                     <ReadAge readAt={p.read_at} publishedAt={p.published_at} />
                   </span>
                 </span>
-                <span className="tabular-nums self-start" style={{ color: C.text, fontWeight: 500, fontSize: '0.9375rem', textAlign: 'right', minWidth: '3.5rem' }}>
-                  {full(p.views)}
-                </span>
               </Link>
-            </li>
-          ))}
-        </ol>
+            );
+          })()}
+          {top.length > 1 && (
+            <ol className="flex flex-col" start={2}>
+              {top.slice(1).map((p, i) => (
+                <li key={p.id}>
+                  <Link
+                    href={hrefFor(p)}
+                    className="grid items-center gap-x-2.5 row-link px-2 py-1.5 -mx-2"
+                    style={{ textDecoration: 'none', borderRadius: RADIUS.md, gridTemplateColumns: '1.1rem auto minmax(0, 1fr) auto' }}
+                    aria-label={`${oneLine(p.caption, 60)}: ${full(p.views)} views to date. Open in the post list`}
+                  >
+                    <span aria-hidden className="text-xs num" style={{ color: C.muted, textAlign: 'right' }}>
+                      {i + 2}
+                    </span>
+                    <PostPicture id={p.id} platform={p.platform} src={p.thumbnail_url} publishedAt={p.published_at} label={platformLabel(p.platform)} size={30} />
+                    <span className="min-w-0">
+                      <span className="block text-xs truncate" style={{ color: C.text }}>
+                        {oneLine(p.caption)}
+                      </span>
+                      <span style={{ display: 'block', height: 2, marginTop: 5 }}>
+                        <span
+                          style={{
+                            display: 'block',
+                            height: '100%',
+                            width: `${Math.max(((p.views ?? 0) / max) * 100, (p.views ?? 0) > 0 ? 2 : 0)}%`,
+                            background: color,
+                            opacity: 0.85,
+                            borderRadius: RADIUS.pill,
+                          }}
+                        />
+                      </span>
+                      <span className="block mt-1" style={{ color: C.muted, fontSize: '0.75rem' }}>
+                        <ReadAge readAt={p.read_at} publishedAt={p.published_at} />
+                      </span>
+                    </span>
+                    <span className="tabular-nums self-start" style={{ color: C.text, fontSize: '0.875rem', textAlign: 'right', minWidth: '3.25rem' }}>
+                      {full(p.views)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
       )}
     </section>
   );
