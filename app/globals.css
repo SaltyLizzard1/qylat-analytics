@@ -201,3 +201,13 @@ details > summary::-webkit-details-marker {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
+
+/* A destructive action at rest is quiet text; it shows its colour on intent. */
+.quiet-danger {
+  color: #8A97AB;
+}
+.quiet-danger:hover,
+.quiet-danger:focus-visible {
+  color: #FFA0A0;
+  background: rgba(255, 160, 160, 0.1) !important;
+}

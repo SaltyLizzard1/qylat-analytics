@@ -481,3 +481,20 @@ export function segment(active: boolean) {
     fontWeight: 500,
   } as const;
 }
+
+/**
+ * Click classification, as a data colour. Person, uncertain and crawler are an
+ * ordered scale of how likely a click is a person, so they are one ice blue
+ * ramp, light to dark. Validated as an ordinal ramp on the panel: lightness
+ * monotone, every step 3 to 1 or more against the surface. The owner's test
+ * clicks are a separate category in champagne gold, 15.7 from the light end.
+ *
+ * Uncertain sits 6.7 from the TikTok teal. Classification marks never carry a
+ * platform dot beside them, and every mark is labelled.
+ */
+export const CLICK_STATE_COLOR = {
+  human: '#8FE0F5',
+  uncertain: '#45A6C8',
+  crawler: '#2E6F92',
+  test: '#D8BE88',
+} as const;

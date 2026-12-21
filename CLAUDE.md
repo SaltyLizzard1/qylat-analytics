@@ -174,6 +174,40 @@ because every badge carries a text label (rule 1). The accent is 11.4 from
 status green; it is never a status and selected controls carry
 `aria-current` or `aria-pressed`.
 
+## Reporting pages: the analytics design system
+
+Every reporting page is built from `components/analytics.tsx`, in four bands
+and in this order:
+
+1. **Summary**: `KpiGrid` of `KpiCard`. `primary` marks the figure the page
+   counts by. A card's `sub` says what share or sample the figure is.
+2. **Visualisation**: `AnalyticsGrid` (12 columns, stacks below `lg`) of
+   `ChartPanel`s, complementary charts side by side. Each panel has a `note`
+   that is always visible (scope, scale) and an `info` for the long version.
+3. **Detail**: `CompactTable`, one row per record. Figures right aligned in
+   tabular mono, text in the body face, secondary columns hidden on small
+   screens, sideways scroll rather than squeezed figures.
+4. **Controls**: administrative actions last, in the table rows or under it.
+   Destructive actions are quiet (`DeleteLinkButton quiet`, `.quiet-danger`)
+   until hovered or focused, with their confirmation and refusal unchanged.
+
+Rules for the parts:
+
+- `Legend` lists every series, zeros included. `CompositionDonut` keeps a
+  fixed series order and a key row for a series at zero; use the older
+  `Donut` only for rankings of shares.
+- `StackedBars` puts records on one shared count scale and says so in the
+  panel note. A record with nothing says so in words.
+- Every mark has a native tooltip with its exact figure.
+- Shares come from `share()` and are only ever of a stated total.
+- No oversized panel per record: records belong in `CompactTable`.
+
+The Short Links page (`app/admin/links/page.tsx`) is the reference
+implementation. A click there is a click: person clicks are not visitors,
+because nothing is deduplicated. Classification colours are
+`CLICK_STATE_COLOR` in `lib/theme.ts`: an ordinal ice blue ramp for person,
+uncertain and crawler, champagne gold for your tests.
+
 ## Charts
 
 - Magnitude comes from bar length or arc size, never from colour. Identity
