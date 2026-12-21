@@ -25,7 +25,16 @@ const CHOICES = [
 ] as const;
 
 /** `platforms` names the accounts to offer. Without it, the three that always have data. */
-export function PlatformFilter({ current, platforms }: { current: string; platforms?: readonly string[] }) {
+export function PlatformFilter({
+  current,
+  platforms,
+  toolbar = false,
+}: {
+  current: string;
+  platforms?: readonly string[];
+  /** Inside a toolbar FilterBar: sits second in its row. */
+  toolbar?: boolean;
+}) {
   const offered = CHOICES.filter((c) => c.value === 'all' || (platforms ? platforms.includes(c.value) : c.value !== 'youtube'));
   const pathname = usePathname();
   const params = useSearchParams();
@@ -39,13 +48,13 @@ export function PlatformFilter({ current, platforms }: { current: string; platfo
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 ${toolbar ? 'order-2' : ''}`}>
       <span style={EYEBROW}>Account</span>
       <div
-        className="flex flex-wrap gap-0.5 p-0.5"
+        className="flex flex-wrap gap-px p-0.5"
         role="group"
         aria-label="Account"
-        style={{ background: C.neutral, borderRadius: RADIUS.md }}
+        style={{ background: C.page, border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}
       >
         {offered.map((c) => {
           const active = current === c.value;
@@ -54,12 +63,13 @@ export function PlatformFilter({ current, platforms }: { current: string; platfo
               key={c.value}
               href={hrefFor(c.value)}
               aria-current={active ? 'true' : undefined}
-              className="text-xs px-2.5 py-1.5 inline-flex items-center gap-1.5"
+              className="text-xs px-2.5 py-1 inline-flex items-center gap-1.5"
               style={{
                 borderRadius: RADIUS.sm,
-                background: active ? C.ink : 'transparent',
-                color: active ? C.onInk : C.text,
-                fontWeight: active ? 600 : 500,
+                background: active ? C.accentWash : 'transparent',
+                color: active ? C.accent : C.muted,
+                boxShadow: active ? `inset 0 0 0 1px rgba(114, 213, 239, 0.35)` : 'none',
+                fontWeight: 500,
                 textDecoration: 'none',
               }}
             >
@@ -67,12 +77,10 @@ export function PlatformFilter({ current, platforms }: { current: string; platfo
                 <span
                   aria-hidden
                   style={{
-                    width: 8,
-                    height: 8,
+                    width: 6,
+                    height: 6,
                     borderRadius: RADIUS.pill,
                     background: platformColor(c.value),
-                    // A white ring keeps the dot visible on the ink fill.
-                    boxShadow: active ? `0 0 0 1.5px ${C.onInk}` : 'none',
                   }}
                 />
               )}

@@ -34,29 +34,29 @@ import {
  * One or two plain sentences of fact about the window, with how they were
  * chosen behind the "i".
  *
- * Deliberately quiet: a panel-coloured row with an accent rule, regular
- * weight, the same size as body text. It used to be a filled ink banner in
- * semibold, which made a summary of the figures louder than the figures. The
- * sentences are unchanged.
+ * Compact and quiet: a single band with the label beside the text, body size,
+ * regular weight, an accent rule on the left. Every sentence is shown in full,
+ * caveats included, because a caveat moved out of sight stops being read.
  */
 export function Takeaway({ sentences, how }: { sentences: string[]; how: string }) {
   if (sentences.length === 0) return null;
   return (
     <section
-      className="relative pl-4 pr-3 py-3 flex items-start gap-3"
+      className="relative pl-3.5 pr-3 py-2.5 flex flex-col sm:flex-row sm:items-start gap-x-4 gap-y-1"
       style={{ ...CARD, boxShadow: `inset 2px 0 0 ${C.accent}` }}
     >
-      <div className="flex-1 min-w-0">
-        <p style={EYEBROW}>In short</p>
-        <p className="mt-1 text-sm" style={{ color: C.text, lineHeight: 1.55, fontWeight: 400, maxWidth: '78ch' }}>
-          {sentences.join(' ')}
-        </p>
-      </div>
-      <InfoTip text={how} about="how this summary is chosen" />
+      <p className="flex-shrink-0 sm:pt-0.5" style={{ ...EYEBROW, color: C.accent }}>
+        In short
+      </p>
+      <p className="text-xs flex-1 min-w-0" style={{ color: C.text, lineHeight: 1.55, maxWidth: '96ch' }}>
+        {sentences.join(' ')}
+      </p>
+      <span className="absolute top-2.5 right-3 sm:static">
+        <InfoTip text={how} about="how this summary is chosen" />
+      </span>
     </section>
   );
 }
-
 
 /**
  * A follower trend at word size. No axis, so the two ends are printed beside
@@ -64,8 +64,8 @@ export function Takeaway({ sentences, how }: { sentences: string[]; how: string 
  * exist inside the window.
  */
 function Sparkline({ values, color, label }: { values: number[]; color: string; label: string }) {
-  const W = 96;
-  const H = 30;
+  const W = 112;
+  const H = 36;
   const pad = 4;
   const lo = Math.min(...values);
   const hi = Math.max(...values);
@@ -76,8 +76,9 @@ function Sparkline({ values, color, label }: { values: number[]; color: string; 
   const last = values.length - 1;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={label} style={{ flexShrink: 0 }}>
-      <path d={d} fill="none" stroke={color} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(last)} cy={y(values[last])} r="3.5" fill={markerFill(color)} stroke={color} strokeWidth="2" />
+      <line x1={0} y1={H - pad} x2={W} y2={H - pad} stroke={C.border} strokeWidth="1" strokeDasharray="2 3" />
+      <path d={d} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(last)} cy={y(values[last])} r="2.75" fill={markerFill(color)} stroke={color} strokeWidth="1.5" />
     </svg>
   );
 }
@@ -97,60 +98,42 @@ export function AudienceStrip({
   accounts: FollowerSeries[];
   hrefFor: (platform: string) => string;
 }) {
+  const n = accounts.length;
+  // Cells sit side by side from this breakpoint, divided by hairlines.
+  const across = n === 4 ? 'lg' : n > 1 ? 'md' : null;
+  const cols = n === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : n > 1 ? 'md:grid-cols-3' : '';
   return (
     <section style={CARD} className="overflow-hidden" aria-label="Followers by account">
-      <div className={`grid grid-cols-1 ${accounts.length === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : accounts.length > 1 ? 'md:grid-cols-3' : ''}`}>
+      <div className={`grid grid-cols-1 ${cols}`}>
         {accounts.map((a, i) => {
           const color = platformColor(a.platform);
           const first = a.points[0];
           const last = a.points[a.points.length - 1];
           const trend = a.points.length >= 2;
+          const divider =
+            i === 0 ? '' : across === 'lg' ? 'border-t lg:border-t-0 lg:border-l' : across === 'md' ? 'border-t md:border-t-0 md:border-l' : 'border-t';
           return (
-            <div
-              key={a.platform}
-              className="relative px-4 py-3 lift"
-              style={{ borderTop: i > 0 ? `1px solid ${C.neutral}` : undefined, borderLeft: `5px solid ${color}` }}
-            >
+            <div key={a.platform} className={`relative px-4 pt-3 pb-2.5 lift flex flex-col ${divider}`} style={{ borderColor: C.border }}>
               <div className="flex items-center justify-between gap-2">
-                <PlatformChip platform={a.platform}>{platformLabel(a.platform)} followers</PlatformChip>
+                <PlatformChip platform={a.platform}>
+                  <span style={{ color: C.muted }}>{platformLabel(a.platform)} followers</span>
+                </PlatformChip>
                 <InfoTip
                   text={a.baseline ? a.baseline.explanation : followerTip(a)}
                   about={`${platformLabel(a.platform)} followers`}
                 />
               </div>
-              <div className="flex items-end justify-between gap-3 mt-1.5">
-                <div className="min-w-0">
-                  <p className="tabular-nums" style={{ ...TITLE, fontSize: '1.75rem', lineHeight: 1.05 }}>
-                    <Link
-                      href={hrefFor(a.platform)}
-                      aria-label={`${platformLabel(a.platform)} followers: ${a.latest ? full(a.latest.followers) : 'not read'}. Open the details`}
-                      className="after:absolute after:inset-0 after:content-['']"
-                      style={{ color: 'inherit', textDecoration: 'none' }}
-                    >
-                      {a.latest ? full(a.latest.followers) : 'Not read'}
-                    </Link>
-                  </p>
-                  <p className="text-xs mt-1" style={{ color: C.muted }}>
-                    {a.baseline?.change ? (
-                      <span style={{ color: C.text, fontWeight: 600 }}>{changeLabel(a.baseline.change)}</span>
-                    ) : a.net === null ? (
-                      'Net change in this window not known'
-                    ) : (
-                      <>
-                        <span className="tabular-nums" style={{ color: C.text, fontWeight: 600 }}>
-                          {signed(a.net.delta)}
-                        </span>{' '}
-                        net since {shortDate(a.net.from.recorded_on)}
-                      </>
-                    )}
-                    {a.latest ? `. Read ${shortDate(a.latest.recorded_on)}` : ''}
-                  </p>
-                  {a.reported && (
-                    <p className="text-xs" style={{ color: C.muted }}>
-                      <span className="tabular-nums">{full(a.reported.gained)}</span> new reported by Meta, before unfollows
-                    </p>
-                  )}
-                </div>
+              <div className="flex items-end justify-between gap-3 mt-1">
+                <p className="tabular-nums" style={{ ...TITLE, fontWeight: 500, fontSize: '2rem', lineHeight: 1.05, letterSpacing: '-0.03em' }}>
+                  <Link
+                    href={hrefFor(a.platform)}
+                    aria-label={`${platformLabel(a.platform)} followers: ${a.latest ? full(a.latest.followers) : 'not read'}. Open the details`}
+                    className="after:absolute after:inset-0 after:content-['']"
+                    style={{ color: 'inherit', textDecoration: 'none' }}
+                  >
+                    {a.latest ? full(a.latest.followers) : 'Not read'}
+                  </Link>
+                </p>
                 {trend ? (
                   <div className="flex flex-col items-end gap-0.5" style={{ flexShrink: 0 }}>
                     {a.baseline && <BaselineChip b={a.baseline.uncertain} />}
@@ -161,16 +144,13 @@ export function AudienceStrip({
                         last.followers
                       )} on ${shortDate(last.recorded_on)}`}
                     />
-                    <span className="text-xs tabular-nums" style={{ color: C.muted }}>
-                      {full(first.followers)} to {full(last.followers)}
-                    </span>
                   </div>
                 ) : a.baseline ? (
                   <BaselineChip b={a.baseline.uncertain} />
                 ) : (
                   <span
-                    className="text-xs px-2 py-1"
-                    style={{ background: C.neutral, color: C.text, borderRadius: RADIUS.pill, fontWeight: 600, flexShrink: 0 }}
+                    className="text-xs px-2 py-0.5"
+                    style={{ border: `1px solid ${C.border}`, color: C.muted, borderRadius: RADIUS.sm, fontWeight: 500, flexShrink: 0 }}
                     title={
                       a.latest
                         ? `One reading inside this window, on ${shortDate(a.latest.recorded_on)}. A trend needs two.`
@@ -181,6 +161,40 @@ export function AudienceStrip({
                   </span>
                 )}
               </div>
+              <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                <p className="text-xs" style={{ color: C.muted }}>
+                  {a.baseline?.change ? (
+                    <span style={{ color: C.text, fontWeight: 500 }}>{changeLabel(a.baseline.change)}</span>
+                  ) : a.net === null ? (
+                    'Net change in this window not known'
+                  ) : (
+                    <>
+                      <span className="tabular-nums" style={{ color: C.text, fontWeight: 500 }}>
+                        {signed(a.net.delta)}
+                      </span>{' '}
+                      net since {shortDate(a.net.from.recorded_on)}
+                    </>
+                  )}
+                  {a.latest ? `. Read ${shortDate(a.latest.recorded_on)}` : ''}
+                </p>
+                {trend && (
+                  <span className="text-xs tabular-nums" style={{ color: C.muted, flexShrink: 0 }}>
+                    {full(first.followers)} to {full(last.followers)}
+                  </span>
+                )}
+              </div>
+              {a.reported && (
+                // A second, differently defined figure: one step away, so the
+                // net change above is the one read first.
+                <details className="relative mt-1" style={{ zIndex: 2 }}>
+                  <summary className="text-xs inline-flex items-center gap-1 cursor-pointer" style={{ color: C.muted }}>
+                    <span aria-hidden style={{ fontSize: '0.55rem' }}>▶</span> Meta-reported gains
+                  </summary>
+                  <p className="text-xs mt-1" style={{ color: C.muted }}>
+                    <span className="tabular-nums" style={{ color: C.text }}>{full(a.reported.gained)}</span> new reported by Meta, before unfollows
+                  </p>
+                </details>
+              )}
             </div>
           );
         })}
@@ -262,25 +276,23 @@ export function TopPosts({
         <ChartEmpty>No {platformLabel(platform)} post in this window has a views figure yet.</ChartEmpty>
       ) : (
         <ol className="flex flex-col">
-          {top.map((p) => (
+          {top.map((p, rank) => (
             <li key={p.id}>
               <Link
                 href={hrefFor(p)}
-                className="flex items-center gap-2.5 row-link px-2 py-1.5 -mx-2"
-                style={{ textDecoration: 'none', borderRadius: RADIUS.md }}
+                className="grid items-center gap-x-2.5 row-link px-2 py-1.5 -mx-2"
+                style={{ textDecoration: 'none', borderRadius: RADIUS.md, gridTemplateColumns: '1.1rem auto minmax(0, 1fr) auto' }}
                 aria-label={`${oneLine(p.caption, 60)}: ${full(p.views)} views to date. Open in the post list`}
               >
-                <PostPicture id={p.id} platform={p.platform} src={p.thumbnail_url} publishedAt={p.published_at} label={platformLabel(p.platform)} size={40} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs truncate" style={{ color: C.text, fontWeight: 600 }}>
-                      {oneLine(p.caption)}
-                    </span>
-                    <span className="tabular-nums" style={{ color: C.text, fontWeight: 600, fontSize: '1rem', letterSpacing: '-0.02em', flexShrink: 0 }}>
-                      {full(p.views)}
-                    </span>
+                <span aria-hidden className="text-xs num" style={{ color: C.muted, textAlign: 'right' }}>
+                  {rank + 1}
+                </span>
+                <PostPicture id={p.id} platform={p.platform} src={p.thumbnail_url} publishedAt={p.published_at} label={platformLabel(p.platform)} size={34} />
+                <span className="min-w-0">
+                  <span className="block text-xs truncate" style={{ color: C.text, fontWeight: 500 }}>
+                    {oneLine(p.caption)}
                   </span>
-                  <span style={{ display: 'block', height: 8, marginTop: 4 }}>
+                  <span style={{ display: 'block', height: 3, marginTop: 5 }}>
                     <span
                       style={{
                         display: 'block',
@@ -291,9 +303,12 @@ export function TopPosts({
                       }}
                     />
                   </span>
-                  <span className="block text-xs mt-1" style={{ color: C.muted }}>
+                  <span className="block mt-1" style={{ color: C.muted, fontSize: '0.75rem' }}>
                     <ReadAge readAt={p.read_at} publishedAt={p.published_at} />
                   </span>
+                </span>
+                <span className="tabular-nums self-start" style={{ color: C.text, fontWeight: 500, fontSize: '0.9375rem', textAlign: 'right', minWidth: '3.5rem' }}>
+                  {full(p.views)}
                 </span>
               </Link>
             </li>
@@ -384,18 +399,18 @@ export function FormatBars({
                   }${small ? ', a small sample' : ''}. Open the posts by format`}
                 >
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="flex flex-wrap items-center gap-1.5 text-sm" style={{ color: C.text, fontWeight: 600 }}>
+                    <span className="flex flex-wrap items-center gap-1.5 text-xs" style={{ color: C.text, fontWeight: 500 }}>
                       {formatLabel(r.format)}
                       <span className="text-xs" style={{ color: C.muted, fontWeight: 400 }}>
                         {r.posts} post{r.posts === 1 ? '' : 's'}
                       </span>
                       {small && <SampleChip>small sample</SampleChip>}
                     </span>
-                    <span className="tabular-nums" style={{ color: C.text, fontWeight: 600, fontSize: '1rem', letterSpacing: '-0.02em', flexShrink: 0 }}>
+                    <span className="tabular-nums" style={{ color: C.text, fontWeight: 500, fontSize: '0.9375rem', flexShrink: 0 }}>
                       {full(Math.round(r.medianViews))}
                     </span>
                   </span>
-                  <span style={{ display: 'block', height: 8, marginTop: 4 }}>
+                  <span style={{ display: 'block', height: 3, marginTop: 5 }}>
                     <span
                       style={{
                         display: 'block',

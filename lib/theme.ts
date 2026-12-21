@@ -4,59 +4,75 @@ import { DASHBOARD_TZ } from '@/lib/period';
  * The base palette. Neutrals only: no hue here says anything about a platform
  * or about how something is doing.
  *
- * A dark, low-glare frame: a near-black page, a slightly lighter sidebar, and
- * panels a step lighter again, each separated by a hairline border rather than
- * a shadow. Colour that means something still comes from two places only:
+ * A dark canvas with panels one step lighter, separated by thin borders, not
+ * shadows. Colour that means something still comes from two places only:
  * status from lib/severity.ts and identity from the IDENTITY palette below.
  *
- * Contrast, measured with the dataviz validator's contrast(): primary text is
- * 13.8 to 1 on a panel and secondary text 7.4 to 1.
+ * Contrast on a panel, measured with the dataviz validator's contrast():
+ * primary text 15.5 to 1, secondary text 6.6 to 1, the accent 10.1 to 1.
  */
 export const C = {
-  /** Page background. */
-  page: '#101620',
-  /** The navigation sidebar, a step lighter than the page. */
-  sidebar: '#161E29',
+  /** The canvas behind everything. */
+  page: '#0C111B',
+  /** The navigation sidebar: between the canvas and a panel. */
+  sidebar: '#101722',
   /** Card and panel surface. */
-  card: '#1B2533',
-  /** Hairline for panel edges, dividers and inputs. */
-  border: '#303B49',
-  /** Primary text. 13.8 to 1 on a panel. */
-  text: '#F4F2EE',
-  /** Secondary text. 7.4 to 1 on a panel. */
-  muted: '#A7B4C6',
+  card: '#141D2A',
+  /** Thin borders: panel edges, dividers and inputs. */
+  border: '#283344',
+  /** Primary text. 15.5 to 1 on a panel. */
+  text: '#F1F5F9',
+  /** Secondary text. 6.6 to 1 on a panel. */
+  muted: '#94A3B8',
   /** Insets, tracks, quiet chips and hovered rows: a step above the panel. */
-  neutral: '#243041',
+  neutral: '#1A2433',
   /**
    * The interface accent: selected controls, primary buttons, focus rings and
    * the current page in the sidebar. Never a data mark and never a status.
-   *
-   * The brief's starting accent was #7BACC4. Run through the validator on the
-   * dark panel it sat 10.6 from the identity teal, under the normal-vision
-   * floor of 15, so a selected control could read as TikTok or the Profile.
-   * This is the same hue a step lighter: 15.8 from teal, 24.2 from the
-   * Facebook blue, and 9.4 to 1 on a panel.
+   * Validated on the panel: 15 or more from every identity hue.
    */
-  accent: '#93BCD1',
-  /** Selected controls and primary buttons. The accent, under its old name. */
-  ink: '#93BCD1',
+  accent: '#72D5EF',
+  /** A wash of the accent, for a selected segment in a toolbar. */
+  accentWash: 'rgba(114, 213, 239, 0.12)',
+  /** Primary buttons. The accent, under its older name. */
+  ink: '#72D5EF',
   /** A raised surface on ink. */
-  inkRaised: '#A9CCDE',
-  /** Text on ink: the page colour, 9.7 to 1 on the accent. */
-  onInk: '#101620',
+  inkRaised: '#9BE2F4',
+  /** Text on ink: the canvas colour. */
+  onInk: '#0C111B',
   /** Secondary text on ink. */
-  onInkMuted: '#2A3646',
+  onInkMuted: '#1E2A3A',
   /** The frame around the content: the sidebar. */
-  header: '#161E29',
+  header: '#101722',
   /** Secondary text on the frame. */
-  onHeaderMuted: '#A7B4C6',
+  onHeaderMuted: '#94A3B8',
+} as const;
+
+/**
+ * Three typefaces, three jobs, all served from app/fonts by next/font/local.
+ *
+ * display  Space Grotesk: headings, the product name, headline KPI figures
+ * body     Inter: navigation, controls and running text (the default)
+ * mono     IBM Plex Mono: technical figures, timestamps and percentages
+ */
+export const FONT = {
+  display: 'var(--font-display), var(--font-inter), system-ui, sans-serif',
+  body: 'var(--font-inter), system-ui, sans-serif',
+  mono: 'var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace',
+} as const;
+
+/** A technical figure: monospaced and tabular, so columns of them align. */
+export const MONO = {
+  fontFamily: FONT.mono,
+  fontVariantNumeric: 'tabular-nums',
+  letterSpacing: '-0.01em',
 } as const;
 
 /** Depth comes from the border and the stepped surfaces, not from a shadow. */
 export const SHADOW = 'none';
 
-/** Restrained corners: enough to soften an edge, not enough to make a bubble. */
-export const RADIUS = { sm: '4px', md: '6px', lg: '8px', pill: '999px' } as const;
+/** Restrained corners. */
+export const RADIUS = { sm: '4px', md: '5px', lg: '6px', pill: '999px' } as const;
 
 export const CARD = {
   background: C.card,
@@ -66,22 +82,24 @@ export const CARD = {
 } as const;
 
 export const HEADING = {
+  fontFamily: FONT.display,
   fontWeight: 600,
   color: C.text,
-  letterSpacing: '-0.014em',
+  letterSpacing: '-0.01em',
 } as const;
 
-/** Page title and figures. Tighter tracking at larger sizes stops them looking loose. */
+/** Page title and figures, in the display face. */
 export const TITLE = {
+  fontFamily: FONT.display,
   fontWeight: 600,
   color: C.text,
-  letterSpacing: '-0.024em',
+  letterSpacing: '-0.02em',
 } as const;
 
 /** Small uppercase label over a figure or a chart. Never smaller than this. */
 export const EYEBROW = {
-  fontSize: '0.8125rem',
-  letterSpacing: '0.07em',
+  fontSize: '0.6875rem',
+  letterSpacing: '0.09em',
   textTransform: 'uppercase',
   fontWeight: 600,
   color: C.muted,
@@ -398,12 +416,13 @@ export const FIGURE = {
    * without spilling, and the cap is what it reaches on the wide layout.
    */
   hero: {
+    fontFamily: FONT.display,
     fontSize: 'clamp(2rem, 7vw, 3rem)',
     lineHeight: 1.02,
-    letterSpacing: '-0.035em',
-    fontWeight: 600,
+    letterSpacing: '-0.03em',
+    fontWeight: 500,
     fontVariantNumeric: 'tabular-nums',
   },
-  standard: { fontSize: '1.9rem', lineHeight: 1.08, letterSpacing: '-0.026em', fontWeight: 600 },
-  inline: { fontSize: '1.0625rem', lineHeight: 1.2, letterSpacing: '-0.012em', fontWeight: 600 },
+  standard: { fontFamily: FONT.display, fontSize: '1.9rem', lineHeight: 1.08, letterSpacing: '-0.025em', fontWeight: 500, fontVariantNumeric: 'tabular-nums' },
+  inline: { fontFamily: FONT.mono, fontSize: '0.9375rem', lineHeight: 1.2, letterSpacing: '-0.01em', fontWeight: 500, fontVariantNumeric: 'tabular-nums' },
 } as const;

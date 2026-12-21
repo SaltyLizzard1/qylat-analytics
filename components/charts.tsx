@@ -69,8 +69,8 @@ export function StatTile({
  */
 export function SectionHeading({ children, note }: { children: React.ReactNode; note?: string }) {
   return (
-    <div className="pt-4">
-      <h2 style={{ ...TITLE, fontSize: '1.125rem', lineHeight: 1.25 }}>{children}</h2>
+    <div className="pt-3">
+      <h2 style={{ ...TITLE, fontWeight: 500, fontSize: '1rem', lineHeight: 1.3 }}>{children}</h2>
       {note && (
         <p className="text-xs mt-0.5" style={{ color: C.muted }}>
           {note}
@@ -300,10 +300,12 @@ export function TrendChart({
               y1={y(v)}
               x2={W - padR}
               y2={y(v)}
-              stroke={i === 0 ? C.border : C.neutral}
-              strokeWidth={i === 0 ? 1.5 : 1}
+              stroke={C.border}
+              strokeWidth={i === 0 ? 1 : 0.75}
+              strokeDasharray={i === 0 ? undefined : '2 4'}
+              opacity={i === 0 ? 1 : 0.7}
             />
-            <text x={padL - 8} y={y(v) + 4} fontSize="11.5" fill={C.muted} textAnchor="end">
+            <text x={padL - 8} y={y(v) + 3.5} fontSize="10" fill={C.muted} textAnchor="end">
               {compact(v)}
             </text>
           </g>
@@ -323,13 +325,13 @@ export function TrendChart({
           </path>
         )}
 
-        {!cut && <path d={area} fill={tint(color, 0.2)} />}
-        <path d={line} fill="none" stroke={color} strokeWidth="2.75" strokeLinejoin="round" strokeLinecap="round" />
+        {!cut && <path d={area} fill={tint(color, 0.1)} />}
+        <path d={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
 
         {points.map((p, i) => (
           <g key={`${p.label}-${i}`}>
             {(!dense || labelled.has(i)) && (
-              <circle cx={x(i)} cy={y(p.value)} r="4.5" fill={markerFill(color)} stroke={color} strokeWidth="2" />
+              <circle cx={x(i)} cy={y(p.value)} r="3" fill={markerFill(color)} stroke={color} strokeWidth="1.5" />
             )}
             {p.href ? (
               <a href={p.href} aria-label={`${p.label}: ${say(p.value)}`} className="mark" style={{ cursor: 'pointer' }}>
@@ -347,7 +349,7 @@ export function TrendChart({
                 x={x(i)}
                 y={y(p.value) - 11}
                 textAnchor={i === 0 ? 'start' : i === last ? 'end' : 'middle'}
-                fontSize="13"
+                fontSize="11"
                 fontWeight="600"
                 fill={C.text}
               >
@@ -357,10 +359,10 @@ export function TrendChart({
           </g>
         ))}
 
-        <text x={padL} y={H - 8} fontSize="11.5" fill={C.muted}>
+        <text x={padL} y={H - 8} fontSize="10" fill={C.muted}>
           {points[0].label}
         </text>
-        <text x={W - padR} y={H - 8} fontSize="11.5" fill={C.muted} textAnchor="end">
+        <text x={W - padR} y={H - 8} fontSize="10" fill={C.muted} textAnchor="end">
           {points[last].label}
         </text>
       </svg>
@@ -447,7 +449,7 @@ export function Panel({
   return (
     <section className="p-4 sm:p-5" style={CARD}>
       <div className="flex items-start justify-between gap-3 mb-1">
-        <h2 style={{ ...TITLE, fontSize: '1.0625rem', lineHeight: 1.3 }}>{title}</h2>
+        <h2 style={{ ...TITLE, fontWeight: 500, fontSize: '0.9375rem', lineHeight: 1.3 }}>{title}</h2>
         {status !== undefined && <StatusBadge status={status} />}
       </div>
       {description && (
@@ -554,30 +556,19 @@ export function PageHeader({
   meta?: { label: string; value: string }[];
 }) {
   return (
-    <div>
-      <h1
-        className={meta?.length || lead ? 'mb-2' : ''}
-        style={{ ...TITLE, fontWeight: 600, fontSize: 'clamp(1.5rem, 4vw, 1.875rem)', lineHeight: 1.15 }}
-      >
-        {title}
-      </h1>
+    <div className="flex flex-col gap-2">
+      <h1 style={{ ...TITLE, fontWeight: 500, fontSize: 'clamp(1.375rem, 3.4vw, 1.625rem)', lineHeight: 1.15 }}>{title}</h1>
       {meta && meta.length > 0 && (
-        // Data freshness: one quiet strip of label and value pairs, divided by
-        // hairlines, so it reads as facts about the data rather than as buttons.
-        <dl
-          className="inline-flex flex-wrap items-stretch"
-          style={{ border: `1px solid ${C.border}`, borderRadius: RADIUS.md, background: C.card }}
-        >
-          {meta.map((m, i) => (
-            <div
-              key={m.label}
-              className="flex items-baseline gap-1.5 px-3 py-1.5"
-              style={{ borderLeft: i === 0 ? 'none' : `1px solid ${C.border}` }}
-            >
+        // Data freshness: compact label and timestamp pairs, each behind a
+        // small marker, so they read as facts about the data, not controls.
+        <dl className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {meta.map((m) => (
+            <div key={m.label} className="flex items-center gap-1.5">
+              <span aria-hidden style={{ width: 5, height: 5, borderRadius: RADIUS.pill, border: `1px solid ${C.muted}`, flexShrink: 0 }} />
               <dt className="text-xs" style={{ color: C.muted }}>
                 {m.label}
               </dt>
-              <dd className="text-xs tabular-nums" style={{ color: C.text, fontWeight: 500 }}>
+              <dd className="text-xs" style={{ color: C.text }}>
                 {m.value}
               </dd>
             </div>
@@ -585,7 +576,7 @@ export function PageHeader({
         </dl>
       )}
       {lead && (
-        <p className="text-sm leading-relaxed mt-2" style={{ color: C.muted, maxWidth: '70ch' }}>
+        <p className="text-sm leading-relaxed" style={{ color: C.muted, maxWidth: '70ch' }}>
           {lead}
         </p>
       )}

@@ -5,6 +5,7 @@ import { PostThumb } from '@/components/PostThumb';
 import { THRESHOLDS } from '@/lib/status';
 import {
   C,
+  FONT,
   CARD,
   EYEBROW,
   RADIUS,
@@ -45,20 +46,21 @@ export function SampleChip({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Which account, as a chip: a wash of the account's identity colour, a solid
- * dot of it, and the account's name in ink. The name is always there, so the
- * colour is never the only thing saying which account this is.
+ * Which account: a small dot of the account's identity colour and its name.
+ * The name is always there, so the colour is never the only thing saying
+ * which account this is. No tinted pill: the dot carries the identity and the
+ * text stays in the text colour.
  */
 export function PlatformChip({ platform, children, wrap = false }: { platform: string; children?: React.ReactNode; wrap?: boolean }) {
   const color = platformColor(platform);
-  // A chip carrying a long label, such as a date as Facebook displayed it,
-  // wraps inside its card rather than pushing the page wider than the screen.
+  // A long label, such as a date as Facebook displayed it, wraps inside its
+  // card rather than pushing the page wider than the screen.
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 ${wrap ? 'min-w-0' : 'whitespace-nowrap'}`}
-      style={{ background: tint(color), color: C.text, borderRadius: wrap ? RADIUS.md : RADIUS.pill, fontWeight: 500, overflowWrap: wrap ? 'anywhere' : undefined }}
+      className={`inline-flex items-center gap-1.5 text-xs ${wrap ? 'min-w-0' : 'whitespace-nowrap'}`}
+      style={{ color: C.text, fontWeight: 500, overflowWrap: wrap ? 'anywhere' : undefined }}
     >
-      <span aria-hidden style={{ width: 7, height: 7, borderRadius: RADIUS.pill, background: color, flexShrink: 0 }} />
+      <span aria-hidden style={{ width: 6, height: 6, borderRadius: RADIUS.pill, background: color, flexShrink: 0 }} />
       {children ?? platformLabel(platform)}
     </span>
   );
@@ -195,14 +197,16 @@ export function MetricCard({
   const words = value.length > 9;
   return (
     <div className={`relative px-4 pt-3.5 overflow-hidden ${href ? 'lift pb-9' : 'pb-4'}`} style={CARD}>
-      {accent && <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: accent }} />}
       <div className="flex items-start justify-between gap-2 mb-1.5">
-        <p style={EYEBROW}>{label}</p>
+        <p className="flex items-center gap-1.5" style={EYEBROW}>
+          {accent && <span aria-hidden style={{ width: 6, height: 6, borderRadius: RADIUS.pill, background: accent, flexShrink: 0 }} />}
+          {label}
+        </p>
         {info && <InfoTip text={info} about={label.toLowerCase()} />}
       </div>
       <p
         className="tabular-nums"
-        style={{ ...TITLE, fontSize: words ? '1.5rem' : 'clamp(1.9rem, 5.2vw, 2.6rem)', lineHeight: 1.05 }}
+        style={{ ...TITLE, fontWeight: 500, fontSize: words ? '1.5rem' : 'clamp(1.9rem, 5.2vw, 2.5rem)', lineHeight: 1.05, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}
       >
         {href ? (
           <Link
@@ -286,7 +290,11 @@ export function ColumnChart({
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', maxWidth: 560, margin: '0 auto' }} role="img" aria-label={ariaLabel}>
-      <line x1={0} y1={padT + innerH} x2={W} y2={padT + innerH} stroke={C.border} strokeWidth="1.5" />
+      {/* Faint gridlines at the top and middle of the scale, then the baseline. */}
+      {[0, 0.5].map((f) => (
+        <line key={f} x1={0} y1={padT + innerH * f} x2={W} y2={padT + innerH * f} stroke={C.border} strokeWidth="0.75" strokeDasharray="2 4" opacity={0.7} />
+      ))}
+      <line x1={0} y1={padT + innerH} x2={W} y2={padT + innerH} stroke={C.border} strokeWidth="1" />
       {columns.map((c, i) => {
         const cx = slot * i + slot / 2;
         const h = c.value === null ? 0 : Math.max((c.value / scale) * innerH, c.value > 0 ? 3 : 0);
@@ -300,7 +308,7 @@ export function ColumnChart({
             {c.value !== null && (
               <path
                 className="bar"
-                d={roundedTop(cx - barW / 2, top, barW, h, Math.min(6, h))}
+                d={roundedTop(cx - barW / 2, top, barW, h, Math.min(3, h))}
                 fill={color}
               />
             )}
@@ -308,14 +316,14 @@ export function ColumnChart({
               x={cx}
               y={(c.value === null ? padT + innerH : top) - 6}
               textAnchor="middle"
-              fontSize={c.value === null ? '10' : '12.5'}
-              fontWeight={c.value === null ? '500' : '600'}
+              fontSize={c.value === null ? '9.5' : '11'}
+              fontWeight="500"
               fill={c.value === null ? C.muted : C.text}
             >
               {c.value === null ? (c.nullLabel ?? 'no figure') : compact(c.value)}
             </text>
             {(labelEvery || i === 0 || i === columns.length - 1) && (
-              <text x={cx} y={H - 7} textAnchor="middle" fontSize="11" fill={C.muted}>
+              <text x={cx} y={H - 7} textAnchor="middle" fontSize="9.5" fill={C.muted}>
                 {c.label}
               </text>
             )}
@@ -361,8 +369,8 @@ export function ChartCard({
 }) {
   const heading = (
     <span className="flex items-center gap-2 min-w-0">
-      {swatch && <span aria-hidden style={{ width: 12, height: 12, borderRadius: 4, background: swatch, flexShrink: 0 }} />}
-      <span className="truncate" style={{ fontWeight: 600, color: C.text, fontSize: '1rem', letterSpacing: '-0.012em' }}>
+      {swatch && <span aria-hidden style={{ width: 6, height: 6, borderRadius: RADIUS.pill, background: swatch, flexShrink: 0 }} />}
+      <span className="truncate" style={{ fontFamily: FONT.display, fontWeight: 500, color: C.text, fontSize: '0.9375rem', letterSpacing: '-0.005em' }}>
         {title}
       </span>
     </span>
@@ -376,8 +384,8 @@ export function ChartCard({
               {heading}
               <span
                 aria-hidden
-                className="text-xs px-1.5"
-                style={{ color: C.text, background: C.neutral, borderRadius: RADIUS.pill, fontWeight: 600, lineHeight: '1.25rem' }}
+                className="text-xs px-1"
+                style={{ color: C.muted, fontWeight: 500, lineHeight: '1.25rem' }}
               >
                 →
               </span>
@@ -418,10 +426,18 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
   );
 }
 
-/** One surface for a page's filters, so the controls inside it need none of their own. */
-export function FilterBar({ children }: { children: React.ReactNode }) {
+/**
+ * One surface for a page's filters, so the controls inside it need none of
+ * their own. With `toolbar` the controls run in one row, period then account
+ * then the comparison switch, and the window description is a thin line
+ * underneath: the filters read as an analytical toolbar, not a form.
+ */
+export function FilterBar({ children, toolbar = false }: { children: React.ReactNode; toolbar?: boolean }) {
   return (
-    <div className="px-4 py-3 flex flex-col gap-2.5" style={CARD}>
+    <div
+      className={toolbar ? 'px-3 py-2 flex flex-wrap items-center gap-x-5 gap-y-2' : 'px-4 py-3 flex flex-col gap-2.5'}
+      style={CARD}
+    >
       {children}
     </div>
   );
@@ -477,9 +493,12 @@ export function MiniTrend({
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', maxWidth: 560, margin: '0 auto' }} role="img" aria-label={ariaLabel}>
-      <line x1={0} y1={padT + innerH} x2={W} y2={padT + innerH} stroke={C.border} strokeWidth="1.5" />
-      {zeroBase && <path d={area} fill={tint(color, 0.2)} />}
-      <path d={line} fill="none" stroke={color} strokeWidth="2.75" strokeLinejoin="round" strokeLinecap="round" />
+      {[0, 0.5].map((f) => (
+        <line key={f} x1={0} y1={padT + innerH * f} x2={W} y2={padT + innerH * f} stroke={C.border} strokeWidth="0.75" strokeDasharray="2 4" opacity={0.7} />
+      ))}
+      <line x1={0} y1={padT + innerH} x2={W} y2={padT + innerH} stroke={C.border} strokeWidth="1" />
+      {zeroBase && <path d={area} fill={tint(color, 0.1)} />}
+      <path d={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => {
         const title = `${p.label}: ${p.value.toLocaleString()}`;
         const dot = (
@@ -488,10 +507,10 @@ export function MiniTrend({
               <circle
                 cx={x(i)}
                 cy={y(p.value)}
-                r={i === last ? 5 : 3.5}
+                r={i === last ? 3.5 : 2.5}
                 fill={markerFill(color)}
                 stroke={color}
-                strokeWidth={i === last ? 3 : 2}
+                strokeWidth={1.5}
               />
             )}
             <circle className="hit" cx={x(i)} cy={y(p.value)} r={dense ? 6 : 12} fill="transparent">
@@ -502,8 +521,8 @@ export function MiniTrend({
                 x={x(i)}
                 y={y(p.value) - 10}
                 textAnchor={i === 0 ? 'start' : i === last ? 'end' : 'middle'}
-                fontSize="12.5"
-                fontWeight="600"
+                fontSize="11"
+                fontWeight="500"
                 fill={C.text}
               >
                 {p.value.toLocaleString()}
@@ -520,14 +539,14 @@ export function MiniTrend({
         );
       })}
       {!zeroBase && lo > 0 && (
-        <text x={W / 2} y={H - 7} fontSize="10.5" fill={C.muted} textAnchor="middle">
+        <text x={W / 2} y={H - 7} fontSize="9.5" fill={C.muted} textAnchor="middle">
           axis starts at {lo.toLocaleString('en-GB')}, not zero
         </text>
       )}
-      <text x={padX} y={H - 7} fontSize="11" fill={C.muted}>
+      <text x={padX} y={H - 7} fontSize="9.5" fill={C.muted}>
         {points[0].label}
       </text>
-      <text x={W - padX} y={H - 7} fontSize="11" fill={C.muted} textAnchor="end">
+      <text x={W - padX} y={H - 7} fontSize="9.5" fill={C.muted} textAnchor="end">
         {points[points.length - 1].label}
       </text>
     </svg>
@@ -580,13 +599,13 @@ export function DateTile({
         height: size,
         flexShrink: 0,
         borderRadius: RADIUS.md,
-        borderTop: `${Math.max(4, Math.round(size / 10))}px solid ${color}`,
-        background: tint(color, 0.12),
+        borderTop: `2px solid ${color}`,
+        background: C.neutral,
         lineHeight: 1,
         overflow: 'hidden',
       }}
     >
-      <span className="tabular-nums" style={{ fontSize: `${Math.max(1, size / 44)}rem`, fontWeight: 600, color: C.text }}>
+      <span className="tabular-nums" style={{ fontSize: `${Math.max(0.875, size / 48)}rem`, fontWeight: 500, color: C.text }}>
         {day}
       </span>
       <span

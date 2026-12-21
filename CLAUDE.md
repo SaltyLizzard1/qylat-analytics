@@ -19,18 +19,21 @@ Neutrals only, all in `C` in `lib/theme.ts`. Use the tokens, never the hex.
 The interface is dark: stepped surfaces separated by hairlines, no shadows,
 small corners (`RADIUS` 4, 6 and 8px).
 
-- Page background: `C.page` `#101620`
-- Sidebar: `C.sidebar` `#161E29`, a step lighter than the page
-- Card and panel surface: `C.card` `#1B2533`, outlined by `C.border` (`CARD`)
-- Hairlines, panel edges and inputs: `C.border` `#303B49`
-- Primary text: `C.text` `#F4F2EE` (13.8 to 1 on a panel). Secondary text:
-  `C.muted` `#A7B4C6` (7.4 to 1)
-- Insets, tracks, quiet chips, hovered rows: `C.neutral` `#243041`
-- Accent: `C.accent` `#93BCD1`, also exported as `C.ink`, for selected
-  controls, primary buttons, focus rings and the current page in the sidebar,
-  with `C.onInk` `#101620` text on it. Never a data mark, never a status. The
-  brief's `#7BACC4` was 10.6 from the identity teal on the dark panel, under
-  the floor of 15; this step of the same hue is 15.8.
+- Canvas: `C.page` `#0C111B`
+- Sidebar: `C.sidebar` `#101722`, between the canvas and a panel
+- Card and panel surface: `C.card` `#141D2A`, outlined by `C.border` (`CARD`)
+- Thin borders, dividers and inputs: `C.border` `#283344`
+- Primary text: `C.text` `#F1F5F9` (15.5 to 1 on a panel). Secondary text:
+  `C.muted` `#94A3B8` (6.6 to 1)
+- Insets, quiet chips, hovered rows: `C.neutral` `#1A2433`
+- Accent: `C.accent` `#72D5EF`, also exported as `C.ink`, for selected
+  controls (as `C.accentWash` with accent text), primary buttons, focus rings
+  and the current page in the sidebar, with `C.onInk` `#0C111B` on a filled
+  accent. Never a data mark, never a status. 15 or more from every identity
+  hue on the panel.
+
+Identity is a 6px dot beside a name (`PlatformChip`, `MetricCard` `accent`,
+`ChartCard` `swatch`), never a tinted pill or a thick coloured border.
 
 A card is a panel with a hairline edge. Do not put a card inside a card. The
 only raised layer is the InfoTip popover, which floats over content.
@@ -129,21 +132,21 @@ Already rejected, with numbers, so they are not re-litigated:
 
 ### Dark mode validation (2026-12-21)
 
-The identity palette was re-run with `--mode dark --surface "#1B2533"`. Only
+The identity palette was re-run with `--mode dark --surface "#1B2533"`, and
+again on the current panel `#141D2A`, where all six pass. On the first run only
 purple failed, on contrast (2.38 to 1), and was lifted from `#833AB4` to
 `#9B59D0` in `IDENTITY` and for Instagram. The six then pass every check.
 
-Status colours in `lib/severity.ts` are light steps for the dark panel: good
-`#7DD3AC`, warning `#EBC255`, bad `#FFA0A0`. Against all six identity hues
-with `--pairs all` the closest pair is red against orange at 15.7. The
-brief's positive green `#6ABF9C` was 13.1 from teal, so a lighter step of it
-is used.
+Status colours in `lib/severity.ts`: good `#54CEA1`, warning `#EBC255`, bad
+`#FFA0A0`. Against all six identity hues with `--pairs all` on `#141D2A`
+every pair is at or above 15. A change between periods is still stated in
+ink, never in the positive green.
 
 ### Known and accepted
 
 Status against status, not against identity: green and red are 2.7 apart
 under deuteranopia, and amber and red 14.3 in normal vision. Survivable only
-because every badge carries a text label (rule 1). The accent is 9.9 from
+because every badge carries a text label (rule 1). The accent is 11.4 from
 status green; it is never a status and selected controls carry
 `aria-current` or `aria-pressed`.
 
@@ -167,24 +170,30 @@ status green; it is never a status and selected controls carry
 No Cormorant Garamond. No Google Fonts: nothing is fetched from Google, at
 build time or in the browser.
 
-The dashboard is set in Inter, from the two `woff2` files in `app/fonts`
-(SIL Open Font License, copied beside them), loaded with `next/font/local` in
+Three faces, each from `woff2` files in `app/fonts` (SIL Open Font License,
+copied beside them), loaded with `next/font/local` in
 `components/AppShell.tsx`, which frames the dashboard and the admin screens.
-`system-ui` is the fallback while it loads, and is still the font of the login
-page.
+`system-ui` is the fallback while they load, and is still the font of the
+login page. In code, use `FONT` and `MONO` from `lib/theme.ts`.
 
-- The dashboard's type is scoped to `.dash` in `app/globals.css`. Inside it,
-  body and captions are 16px (`text-sm` and `text-base`), regular weight, line
-  height 1.5, and dates, chips, freshness labels, notes and table headers are
-  14px (`text-xs`): both steps are one larger than Tailwind's defaults.
-- Nothing meant to be read is under 14px. The exceptions are small uppercase
-  labels (`EYEBROW`, 13px), chart axis text, and glyphs in a fixed box.
-- Table headers use `.table-head`: on the dashboard, 14px sentence case that
-  wraps inside its column.
-- Weights: 400 for text, 500 for navigation, buttons and chips, 600 for
-  headings, totals and the selected tab. Nothing is 700 or heavier.
-- Figures use tabular numerals (`tabular-nums`, and every `dd`), so columns
-  of numbers line up.
+- **Space Grotesk** (`FONT.display`, `--font-display`): headings, the product
+  name and headline KPI figures (`TITLE`, `FIGURE.hero` and `.standard`).
+- **Inter** (`FONT.body`): navigation, controls and running text. The default.
+- **IBM Plex Mono** (`FONT.mono`, `MONO`): technical figures, timestamps and
+  percentages. Every `.tabular-nums`, `.num` and `dd` on the dashboard, and all
+  chart text, is set in it by `app/globals.css`. A headline figure sets the
+  display face inline, which wins.
+
+- The dashboard's type is scoped to `.dash`. Body is 15px (`text-sm`), and
+  dates, chips, freshness labels, notes and table headers are 13px
+  (`text-xs`). Navigation is 13.5px.
+- Nothing meant to be read is under 13px. The exceptions are small uppercase
+  labels (`EYEBROW`, 11px), chart axis text, and glyphs in a fixed box.
+- Table headers use `.table-head`: 13px sentence case that wraps inside its
+  column.
+- Weights: 400 for text, 500 for navigation, buttons, chips and large
+  figures, 600 for small headings. Nothing is 700 or heavier.
+- Figures use tabular numerals, so columns of numbers line up.
 
 ## No em dashes
 

@@ -21,7 +21,20 @@ import { C, CARD, EYEBROW, RADIUS, shortDateTime } from '@/lib/theme';
  * With `bare` the control draws no surface of its own, for use inside a
  * filter bar that already has one.
  */
-export function PeriodPicker({ period, bare = false }: { period: Period; bare?: boolean }) {
+export function PeriodPicker({
+  period,
+  bare = false,
+  toolbar = false,
+}: {
+  period: Period;
+  bare?: boolean;
+  /**
+   * Inside a toolbar FilterBar: the controls join the toolbar's single row
+   * (see `order` below) and the window description runs under it as one
+   * thin line, instead of the picker laying out its own block.
+   */
+  toolbar?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -56,16 +69,17 @@ export function PeriodPicker({ period, bare = false }: { period: Period; bare?: 
 
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${bare ? '' : 'px-4 py-3'}`}
-      style={bare ? undefined : CARD}
+      className={toolbar ? 'contents' : `flex flex-wrap items-center gap-x-3 gap-y-2 ${bare ? '' : 'px-4 py-3'}`}
+      style={bare || toolbar ? undefined : CARD}
     >
+      <span className="order-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
       <span style={EYEBROW}>Period</span>
 
       <div
-        className="flex flex-wrap gap-0.5 p-0.5"
+        className="flex flex-wrap gap-px p-0.5"
         role="group"
         aria-label="Period"
-        style={{ background: C.neutral, borderRadius: RADIUS.md }}
+        style={{ background: C.page, border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}
       >
         {PERIOD_CHOICES.map((d) => (
           <Segment
@@ -95,9 +109,10 @@ export function PeriodPicker({ period, bare = false }: { period: Period; bare?: 
           Custom
         </Segment>
       </div>
+      </span>
 
       {customOpen && (
-        <span className="flex flex-wrap items-center gap-1.5">
+        <span className="order-1 flex flex-wrap items-center gap-1.5">
           <DateInput value={from} onChange={setFrom} label="From" />
           <span className="text-xs" style={{ color: C.muted }}>
             to
@@ -115,26 +130,33 @@ export function PeriodPicker({ period, bare = false }: { period: Period; bare?: 
       )}
 
       {/* The window is never implicit. */}
-      <span className="text-xs" style={{ color: C.muted }}>
-        <span style={{ color: C.text, fontWeight: 600 }}>{period.label}</span>
+      <span className={`text-xs ${toolbar ? 'order-last basis-full pt-2' : ''}`} style={{ color: C.muted, borderTop: toolbar ? `1px solid ${C.border}` : undefined }}>
+        <span style={{ color: C.text, fontWeight: 500 }}>{period.label}</span>
         {comparing ? ` against ${period.compareLabel}` : ', no comparison'}
-        {period.kind === 'rolling' && ` · rolling ${period.days * 24} hours, from ${shortDateTime(period.start)}`}
+        {period.kind === 'rolling' && (
+          <>
+            {' · rolling '}
+            <span className="num">{period.days * 24} hours</span>
+            {', from '}
+            <span className="num">{shortDateTime(period.start)}</span>
+          </>
+        )}
       </span>
 
       <button
         type="button"
         onClick={() => push({ compare: comparing ? 'none' : 'previous' })}
-        className="text-xs pl-1.5 pr-3 py-1 ml-auto inline-flex items-center gap-2"
-        style={{ background: C.neutral, borderRadius: RADIUS.pill, color: C.text, fontWeight: 600, cursor: 'pointer' }}
+        className={`text-xs pl-1 pr-2.5 py-1 ml-auto inline-flex items-center gap-2 ${toolbar ? 'order-3' : ''}`}
+        style={{ background: 'transparent', border: `1px solid ${C.border}`, borderRadius: RADIUS.md, color: C.text, fontWeight: 500, cursor: 'pointer' }}
       >
         {/* A small switch. The words beside it name the action, as before. */}
         <span
           aria-hidden
           style={{
-            width: 26,
-            height: 16,
+            width: 24,
+            height: 14,
             borderRadius: RADIUS.pill,
-            background: comparing ? C.ink : C.border,
+            background: comparing ? C.accent : C.border,
             position: 'relative',
             flexShrink: 0,
           }}
@@ -144,10 +166,10 @@ export function PeriodPicker({ period, bare = false }: { period: Period; bare?: 
               position: 'absolute',
               top: 2,
               left: comparing ? 12 : 2,
-              width: 12,
-              height: 12,
+              width: 10,
+              height: 10,
               borderRadius: RADIUS.pill,
-              background: C.card,
+              background: comparing ? C.onInk : C.muted,
             }}
           />
         </span>
@@ -171,12 +193,13 @@ function Segment({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className="text-xs px-2.5 py-1.5"
+      className="text-xs px-2.5 py-1"
       style={{
         borderRadius: RADIUS.sm,
-        background: active ? C.ink : 'transparent',
-        color: active ? C.onInk : C.text,
-        fontWeight: active ? 600 : 500,
+        background: active ? C.accentWash : 'transparent',
+        color: active ? C.accent : C.muted,
+        boxShadow: active ? `inset 0 0 0 1px rgba(114, 213, 239, 0.35)` : 'none',
+        fontWeight: 500,
         cursor: 'pointer',
       }}
     >

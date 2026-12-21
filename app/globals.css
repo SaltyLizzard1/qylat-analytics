@@ -19,8 +19,8 @@
   color-scheme: dark;
 }
 body {
-  background-color: #101620;
-  color: #F4F2EE;
+  background-color: #0C111B;
+  color: #F1F5F9;
   font-family: system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -35,12 +35,33 @@ body {
 */
 .dash {
   font-family: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.5;
-  --text-xs: 0.875rem;
+  --text-xs: 0.8125rem;
   --text-xs--line-height: 1.45;
-  --text-sm: 1rem;
+  --text-sm: 0.9375rem;
   --text-sm--line-height: 1.5;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+/*
+  Technical figures: every tabular number on the dashboard is set in IBM Plex
+  Mono, so timestamps, percentages and counts line up. A headline figure sets
+  the display face inline, which wins over this rule.
+*/
+.dash .tabular-nums,
+.dash dd,
+.dash .num {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Headings in the display face. */
+.dash h1,
+.dash h2,
+.dash h3 {
+  font-family: var(--font-display), var(--font-inter), system-ui, sans-serif;
 }
 
 /* Controls inherit the dashboard font instead of the browser's own. */
@@ -52,10 +73,7 @@ body {
 }
 
 /* Figures line up in columns: every digit takes the same width. */
-.dash .tabular-nums,
-.dash dd {
-  font-variant-numeric: tabular-nums;
-}
+
 
 /*
   Table column headers. Outside the dashboard they keep their small uppercase
@@ -82,7 +100,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   /* C.accent */
-  outline: 2px solid #93BCD1;
+  outline: 2px solid #72D5EF;
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -91,12 +109,12 @@ textarea:focus-visible {
 input,
 select,
 textarea {
-  background-color: #1B2533;
-  color: #F4F2EE;
-  border-color: #303B49;
+  background-color: #141D2A;
+  color: #F1F5F9;
+  border-color: #283344;
 }
 ::placeholder {
-  color: #7D8A9C;
+  color: #64748B;
 }
 
 /* A clickable chart mark answers the pointer, so it reads as a target. */
@@ -106,14 +124,14 @@ svg a.mark:focus-visible .bar {
 }
 svg a.mark:hover .hit,
 svg a.mark:focus-visible .hit {
-  fill: rgba(244, 242, 238, 0.05);
+  fill: rgba(241, 245, 249, 0.04);
 }
 .row-link {
   transition: background-color 120ms ease;
 }
 .row-link:hover {
   /* C.neutral */
-  background-color: #243041;
+  background-color: #1A2433;
 }
 /* A card that is a link answers the pointer with its edge, not with a float. */
 .lift {
@@ -121,8 +139,8 @@ svg a.mark:focus-visible .hit {
 }
 .lift:hover,
 .lift:focus-within {
-  border-color: #4A5A6E !important;
-  background-color: #1F2A39 !important;
+  border-color: #3A4659 !important;
+  background-color: #172131 !important;
 }
 details > summary {
   list-style: none;
@@ -144,7 +162,7 @@ details > summary::-webkit-details-marker {
 [id^="post-"]:target,
 [id^="format-"]:target,
 [data-target] {
-  outline: 2px solid #93BCD1;
+  outline: 2px solid #72D5EF;
   outline-offset: 2px;
 }
 
@@ -156,19 +174,25 @@ details > summary::-webkit-details-marker {
   transition: background-color 120ms ease, color 120ms ease;
 }
 .shell-nav-link:hover {
-  background-color: #1F2937;
-  color: #F4F2EE;
+  background-color: #172131;
+  color: #F1F5F9;
 }
 .dash ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 .dash ::-webkit-scrollbar-thumb {
-  background: #303B49;
+  background: #283344;
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 .dash ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* Chart text: axis labels and data labels are technical figures. */
+.dash svg text {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }

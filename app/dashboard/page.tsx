@@ -241,9 +241,9 @@ export default async function DashboardPage({
       />
 
       {/* Filters first: everything below answers to them. */}
-      <FilterBar>
-        <PeriodPicker period={period} bare />
-        <PlatformFilter current={platform} platforms={active} />
+      <FilterBar toolbar>
+        <PeriodPicker period={period} bare toolbar />
+        <PlatformFilter current={platform} platforms={active} toolbar />
       </FilterBar>
 
       <Takeaway

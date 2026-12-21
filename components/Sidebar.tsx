@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { C, RADIUS } from '@/lib/theme';
+import { C, FONT, RADIUS } from '@/lib/theme';
+import { Icon } from '@/components/icons';
 
-export type NavItem = { href: string; label: string };
+export type NavItem = { href: string; label: string; icon: string };
 export type NavGroup = { label: string; items: NavItem[] };
 
 /**
@@ -118,16 +119,50 @@ export function Sidebar({
   };
 
   const brand = (
-    <Link href={carry('/dashboard')} className="flex items-baseline gap-2" style={{ color: C.text, textDecoration: 'none' }}>
-      <span style={{ fontWeight: 600, fontSize: '1.0625rem', letterSpacing: '0.04em' }}>QYLAT</span>
-      <span className="uppercase" style={{ color: C.muted, fontSize: '0.75rem', letterSpacing: '0.14em', fontWeight: 500 }}>
-        Analytics
+    <Link href={carry('/dashboard')} className="flex items-center gap-2" style={{ color: C.text, textDecoration: 'none' }}>
+      <span
+        aria-hidden
+        className="inline-flex items-center justify-center"
+        style={{ width: 22, height: 22, borderRadius: RADIUS.sm, border: `1px solid ${C.accent}`, color: C.accent, fontFamily: FONT.display, fontSize: '0.75rem', fontWeight: 600 }}
+      >
+        Q
       </span>
+      <span style={{ fontFamily: FONT.display, fontWeight: 600, fontSize: '0.9375rem', letterSpacing: '0.06em' }}>QYLAT</span>
+      <span style={{ color: C.muted, fontFamily: FONT.display, fontSize: '0.9375rem', fontWeight: 400 }}>Analytics</span>
     </Link>
   );
 
+  /** One page link. In the rail only the icon shows; the label is its name. */
+  const link = (item: NavItem, rail = false) => {
+    const active = item.href === current;
+    return (
+      <Link
+        href={carry(item.href)}
+        aria-current={active ? 'page' : undefined}
+        aria-label={rail ? item.label : undefined}
+        title={rail ? item.label : undefined}
+        className={`shell-nav-link flex items-center gap-2.5 ${rail ? 'justify-center px-0 py-2' : 'px-2.5 py-[5px]'}`}
+        style={{
+          borderRadius: RADIUS.md,
+          textDecoration: 'none',
+          color: active ? C.text : C.muted,
+          background: active ? C.neutral : 'transparent',
+          boxShadow: active ? `inset 2px 0 0 ${C.accent}` : 'none',
+          fontWeight: active ? 500 : 400,
+          fontSize: '0.84375rem',
+          lineHeight: 1.35,
+        }}
+      >
+        <span style={{ color: active ? C.accent : 'inherit', display: 'inline-flex' }}>
+          <Icon name={item.icon} />
+        </span>
+        {!rail && item.label}
+      </Link>
+    );
+  };
+
   const nav = (
-    <nav aria-label="Dashboard sections" className="flex flex-col gap-2.5">
+    <nav aria-label="Dashboard sections" className="flex flex-col gap-3">
       {groups.map((g) => {
         const open = !closed.includes(g.label) || g.items.some((i) => i.href === current);
         const id = `nav-${g.label.toLowerCase().replace(/[^a-z]+/g, '-')}`;
@@ -139,43 +174,36 @@ export function Sidebar({
               aria-expanded={open}
               aria-controls={id}
               className="w-full flex items-center justify-between px-2.5 py-0.5 uppercase"
-              style={{ color: C.muted, fontSize: '0.75rem', letterSpacing: '0.1em', fontWeight: 600, background: 'transparent', cursor: 'pointer' }}
+              style={{ color: C.muted, fontSize: '0.6875rem', letterSpacing: '0.1em', fontWeight: 500, background: 'transparent', cursor: 'pointer' }}
             >
               {g.label}
-              <span aria-hidden style={{ fontSize: '0.6rem', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 120ms ease' }}>
-                ▶
+              <span aria-hidden style={{ display: 'inline-flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 120ms ease' }}>
+                <Icon name="chevron" size={12} />
               </span>
             </button>
             {open && (
-              <ul id={id} className="flex flex-col mt-0.5">
-                {g.items.map((item) => {
-                  const active = item.href === current;
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={carry(item.href)}
-                        aria-current={active ? 'page' : undefined}
-                        className="shell-nav-link flex items-center text-sm px-2.5 py-1"
-                        style={{
-                          borderRadius: RADIUS.md,
-                          textDecoration: 'none',
-                          color: active ? C.text : C.muted,
-                          background: active ? C.neutral : 'transparent',
-                          boxShadow: active ? `inset 2px 0 0 ${C.accent}` : 'none',
-                          fontWeight: active ? 600 : 500,
-                          lineHeight: 1.4,
-                        }}
-                      >
-                        {item.label}
-                      </Link>
-                    </li>
-                  );
-                })}
+              <ul id={id} className="flex flex-col gap-px mt-1">
+                {g.items.map((item) => (
+                  <li key={item.href}>{link(item)}</li>
+                ))}
               </ul>
             )}
           </div>
         );
       })}
+    </nav>
+  );
+
+  /** The collapsed sidebar: every page as an icon, groups split by a hairline. */
+  const rail = (
+    <nav aria-label="Dashboard sections" className="flex flex-col gap-1">
+      {groups.map((g, i) => (
+        <ul key={g.label} className="flex flex-col gap-px" style={{ borderTop: i ? `1px solid ${C.border}` : 'none', paddingTop: i ? 4 : 0 }}>
+          {g.items.map((item) => (
+            <li key={item.href}>{link(item, true)}</li>
+          ))}
+        </ul>
+      ))}
     </nav>
   );
 
@@ -195,7 +223,7 @@ export function Sidebar({
       </Suspense>
       {/* Narrow screens: a top bar and a drawer. */}
       <div
-        className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2.5"
+        className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2"
         style={{ background: C.sidebar, borderBottom: `1px solid ${C.border}` }}
       >
         {brand}
@@ -204,20 +232,21 @@ export function Sidebar({
           onClick={() => setDrawer(!drawer)}
           aria-expanded={drawer}
           aria-controls="nav-drawer"
-          className="text-xs px-3 py-1.5"
+          className="text-xs px-2.5 py-1.5 inline-flex items-center gap-1.5"
           style={{ ...iconButton, color: C.text, fontWeight: 500 }}
         >
+          <Icon name={drawer ? 'close' : 'menu'} size={14} />
           {drawer ? 'Close' : 'Menu'}
         </button>
       </div>
       {drawer && (
-        <div className="lg:hidden fixed inset-0 z-20" style={{ top: 53 }}>
+        <div className="lg:hidden fixed inset-0 z-20" style={{ top: 47 }}>
           <button
             type="button"
             aria-label="Close the menu"
             onClick={() => setDrawer(false)}
             className="absolute inset-0"
-            style={{ background: 'rgba(5, 8, 12, 0.6)', cursor: 'default' }}
+            style={{ background: 'rgba(4, 7, 12, 0.65)', cursor: 'default' }}
           />
           <div
             id="nav-drawer"
@@ -225,43 +254,52 @@ export function Sidebar({
             style={{ width: 'min(280px, 85vw)', background: C.sidebar, borderRight: `1px solid ${C.border}` }}
           >
             {nav}
-            <div className="pt-3 flex flex-col gap-1.5" style={{ borderTop: `1px solid ${C.border}` }}>
+            <div className="pt-3 grid grid-cols-2 gap-1.5" style={{ borderTop: `1px solid ${C.border}` }}>
               {footer}
             </div>
           </div>
         </div>
       )}
 
-      {/* Wide screens: a column beside the content. */}
-      {!collapsed && (
-        <aside
-          className="hidden lg:flex flex-col sticky top-0 h-screen flex-shrink-0"
-          style={{ width: 232, background: C.sidebar, borderRight: `1px solid ${C.border}` }}
-        >
-          <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2.5">
-            {brand}
-            <button type="button" onClick={toggleCollapsed} aria-label="Hide the sidebar" title="Hide the sidebar" className="px-2 py-1 text-xs" style={iconButton}>
-              «
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto px-2.5 pb-4 pt-1">{nav}</div>
+      {/* Wide screens: a column beside the content, or a rail of icons. */}
+      <aside
+        className="hidden lg:flex flex-col sticky top-0 h-screen flex-shrink-0"
+        style={{ width: collapsed ? 56 : 224, background: C.sidebar, borderRight: `1px solid ${C.border}` }}
+      >
+        <div className={`flex items-center gap-2 pt-4 pb-3 ${collapsed ? 'flex-col px-2' : 'justify-between px-4'}`}>
+          {collapsed ? (
+            <Link href={carry('/dashboard')} aria-label="QYLAT Analytics overview" title="QYLAT Analytics" style={{ textDecoration: 'none' }}>
+              <span
+                aria-hidden
+                className="inline-flex items-center justify-center"
+                style={{ width: 24, height: 24, borderRadius: RADIUS.sm, border: `1px solid ${C.accent}`, color: C.accent, fontFamily: FONT.display, fontSize: '0.8125rem', fontWeight: 600 }}
+              >
+                Q
+              </span>
+            </Link>
+          ) : (
+            brand
+          )}
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'}
+            title={collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'}
+            className="p-1"
+            style={{ ...iconButton, border: 'none' }}
+          >
+            <Icon name={collapsed ? 'expand' : 'collapse'} size={14} />
+          </button>
+        </div>
+        <div className={`flex-1 overflow-y-auto pb-4 pt-1 ${collapsed ? 'px-2' : 'px-2.5'}`}>{collapsed ? rail : nav}</div>
+        {!collapsed && (
           <div className="px-3 py-2.5 grid grid-cols-2 gap-1.5" style={{ borderTop: `1px solid ${C.border}` }}>
             {footer}
           </div>
-        </aside>
-      )}
-
-      <div className="flex-1 min-w-0">
-        {collapsed && (
-          <div className="hidden lg:flex items-center gap-3 px-6 pt-4">
-            <button type="button" onClick={toggleCollapsed} aria-label="Show the sidebar" title="Show the sidebar" className="px-2.5 py-1 text-xs" style={iconButton}>
-              »
-            </button>
-            {brand}
-          </div>
         )}
-        {children}
-      </div>
+      </aside>
+
+      <div className="flex-1 min-w-0">{children}</div>
     </div>
   );
 }
