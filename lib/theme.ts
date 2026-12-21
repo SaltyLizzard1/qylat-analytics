@@ -459,3 +459,25 @@ export const FIGURE = {
   standard: { fontFamily: FONT.display, fontSize: '1.9rem', lineHeight: 1.08, letterSpacing: '-0.025em', fontWeight: 500, fontVariantNumeric: 'tabular-nums' },
   inline: { fontFamily: FONT.mono, fontSize: '0.9375rem', lineHeight: 1.2, letterSpacing: '-0.01em', fontWeight: 500, fontVariantNumeric: 'tabular-nums' },
 } as const;
+
+/**
+ * A segmented control: one group surface, and inside it each option as a
+ * segment. Selected is an accent wash with accent text and a faint accent
+ * ring, and the control also carries aria-pressed or aria-current. Shared by
+ * every toolbar control so they cannot drift apart.
+ */
+export const SEGMENT_GROUP = {
+  background: C.page,
+  border: `1px solid ${C.border}`,
+  borderRadius: RADIUS.md,
+} as const;
+
+export function segment(active: boolean) {
+  return {
+    borderRadius: RADIUS.sm,
+    background: active ? C.accentWash : 'transparent',
+    color: active ? C.accent : C.muted,
+    boxShadow: active ? 'inset 0 0 0 1px rgba(114, 213, 239, 0.35)' : 'none',
+    fontWeight: 500,
+  } as const;
+}

@@ -6,7 +6,7 @@ import { SOCIAL_PLATFORMS } from '@/lib/overview';
 import { THRESHOLDS } from '@/lib/status';
 import { isStale, totalOf, type Copy, type Item, type Metric, type Total } from '@/lib/combined';
 import { scopeNote } from '@/lib/scope';
-import { C, EYEBROW, RADIUS, TITLE, formatLabel, full, platformColor, platformLabel, shortDate, shortDateTime } from '@/lib/theme';
+import { C, METRIC, EYEBROW, RADIUS, TITLE, formatLabel, full, platformColor, platformLabel, shortDate, shortDateTime } from '@/lib/theme';
 
 /**
  * The pieces the Content pages share: how a copy is named, how a combined
@@ -97,11 +97,11 @@ export function TotalBlock({
     <span
       className="tabular-nums"
       style={{
-        ...TITLE,
-        fontWeight: 600,
-        fontSize: total.value === null ? '1.1rem' : size === 'large' ? '2rem' : '1.5rem',
+        ...METRIC,
+        fontSize: total.value === null ? '1.1rem' : size === 'large' ? '2.125rem' : '1.5rem',
         lineHeight: 1.1,
-        color: total.value === null ? C.muted : C.text,
+        color: total.value === null ? C.muted : C.metric,
+        textShadow: total.value === null ? 'none' : METRIC.textShadow,
       }}
     >
       {value}

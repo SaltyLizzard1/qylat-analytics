@@ -77,7 +77,8 @@ export function DataRows<T>({
               {columns.map((c) => (
                 <div
                   key={c.key}
-                  className="text-sm tabular-nums min-w-0"
+                  // Only figure columns (right aligned) are set as tabular mono figures.
+                  className={`text-sm min-w-0 ${c.align === 'right' ? 'tabular-nums' : ''}`}
                   style={{
                     textAlign: c.align ?? 'left',
                     color: C.text,

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { C, EYEBROW, RADIUS, platformColor } from '@/lib/theme';
+import { C, segment, SEGMENT_GROUP, EYEBROW, RADIUS, platformColor } from '@/lib/theme';
 
 /**
  * Which account the page shows. Sits beside the period control at the top, and
@@ -54,7 +54,7 @@ export function PlatformFilter({
         className="flex flex-wrap gap-px p-0.5"
         role="group"
         aria-label="Account"
-        style={{ background: C.page, border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}
+        style={SEGMENT_GROUP}
       >
         {offered.map((c) => {
           const active = current === c.value;
@@ -64,14 +64,7 @@ export function PlatformFilter({
               href={hrefFor(c.value)}
               aria-current={active ? 'true' : undefined}
               className="text-xs px-2.5 py-1 inline-flex items-center gap-1.5"
-              style={{
-                borderRadius: RADIUS.sm,
-                background: active ? C.accentWash : 'transparent',
-                color: active ? C.accent : C.muted,
-                boxShadow: active ? `inset 0 0 0 1px rgba(114, 213, 239, 0.35)` : 'none',
-                fontWeight: 500,
-                textDecoration: 'none',
-              }}
+              style={{ ...segment(active), textDecoration: 'none' }}
             >
               {c.value !== 'all' && (
                 <span

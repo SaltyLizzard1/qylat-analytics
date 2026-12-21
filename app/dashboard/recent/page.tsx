@@ -15,21 +15,7 @@ import { CompareBars, DateTile, FigureBar, FilterBar, PlatformChip, QuietChip } 
 import { StatusBadge } from '@/components/status';
 import { PostThumb } from '@/components/PostThumb';
 import { PERFORMANCE_SHORT, PERFORMANCE_LABEL, THRESHOLDS, ageTolerance, cohortSupport, type CohortSupport, type Level } from '@/lib/status';
-import {
-  C,
-  CARD,
-  EYEBROW,
-  RADIUS,
-  TITLE,
-  compact,
-  full,
-  pct,
-  platformLabel,
-  formatLabel,
-  platformColor,
-  shortDate,
-  shortDateTime,
-} from '@/lib/theme';
+import { C, FONT, segment, SEGMENT_GROUP, METRIC, CARD, EYEBROW, RADIUS, TITLE, compact, full, pct, platformLabel, formatLabel, platformColor, shortDate, shortDateTime } from '@/lib/theme';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,7 +69,7 @@ function CohortTile({
   return (
     <div className="px-4 pt-3.5 pb-4" style={CARD}>
       <p style={EYEBROW}>{label}</p>
-      <p className="tabular-nums mt-1.5" style={{ ...TITLE, fontSize: 'clamp(1.9rem, 5.2vw, 2.6rem)', lineHeight: 1.05 }}>
+      <p className="tabular-nums mt-1.5" style={{ ...METRIC, fontSize: 'clamp(1.9rem, 5.2vw, 2.5rem)', lineHeight: 1.05 }}>
         {value}
       </p>
       {sub && (
@@ -107,7 +93,7 @@ function CohortTile({
           {change && support === 'full' && (
             <p className="text-xs mt-1.5 tabular-nums" style={{ color: C.text, fontWeight: 600 }}>
               {change}{' '}
-              <span style={{ color: C.muted, fontWeight: 400 }}>against the previous period</span>
+              <span style={{ color: C.muted, fontWeight: 400, fontFamily: FONT.body, letterSpacing: 0 }}>against the previous period</span>
             </p>
           )}
         </div>
@@ -479,6 +465,8 @@ export default async function RecentPage({
   return (
     <div className="space-y-4">
       <PageHeader
+        eyebrow="Same-age comparison"
+        inline
         title="Recent Posts"
         meta={[
           { label: 'Comparable at 24h', value: `${coverage.postsWith24h} of ${coverage.totalPosts}` },
@@ -490,12 +478,12 @@ export default async function RecentPage({
         ]}
       />
 
-      <FilterBar>
-        <PeriodPicker period={period} bare />
+      <FilterBar toolbar>
+        <PeriodPicker period={period} bare toolbar />
         {/* Age is its own control: it selects WHEN in a post's life to measure. */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="order-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span style={EYEBROW}>Measured at</span>
-          <div className="flex gap-0.5 p-0.5" role="group" aria-label="Measured at" style={{ background: C.neutral, borderRadius: RADIUS.md }}>
+          <div className="flex gap-px p-0.5" role="group" aria-label="Measured at" style={SEGMENT_GROUP}>
             {AGE_CHOICES.map((a) => {
               const active = a.hours === age.hours;
               const q = new URLSearchParams({ age: String(a.hours) });
@@ -505,14 +493,8 @@ export default async function RecentPage({
                   key={a.hours}
                   href={`/dashboard/recent?${q.toString()}`}
                   aria-current={active ? 'true' : undefined}
-                  className="text-xs px-2.5 py-1.5"
-                  style={{
-                    borderRadius: RADIUS.sm,
-                    textDecoration: 'none',
-                    background: active ? C.ink : 'transparent',
-                    color: active ? C.onInk : C.text,
-                    fontWeight: active ? 600 : 500,
-                  }}
+                  className="text-xs px-2.5 py-1"
+                  style={{ ...segment(active), textDecoration: 'none' }}
                 >
                   {a.label}
                 </Link>

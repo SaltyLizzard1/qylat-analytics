@@ -49,6 +49,8 @@ export default async function ContentPage({
     <div className="space-y-4">
       <PageHeader
         title="Content"
+        eyebrow="Cross-posted content"
+        inline
         meta={[
           { label: 'Linked across accounts', value: String(groups.length) },
           { label: 'Possible matches', value: String(suggestions.length) },
@@ -56,9 +58,9 @@ export default async function ContentPage({
         ]}
       />
 
-      <FilterBar>
-        <PeriodPicker period={period} bare />
-        <PlatformFilter current={platform} platforms={active} />
+      <FilterBar toolbar>
+        <PeriodPicker period={period} bare toolbar />
+        <PlatformFilter current={platform} platforms={active} toolbar />
       </FilterBar>
 
       {!linking && (

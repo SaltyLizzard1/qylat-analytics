@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { sql } from '@/lib/db';
 import { CopyButton } from '@/components/CopyButton';
 import { BASE_URL } from '@/lib/config';
-import { C, CARD, RADIUS, TITLE, EYEBROW, shortDate, platformColor } from '@/lib/theme';
+import { C, METRIC, CARD, RADIUS, TITLE, EYEBROW, shortDate, platformColor } from '@/lib/theme';
 import { getClickCountsBySlug, getRulesVersion, type ClickCounts } from '@/lib/clicks';
 import { DeleteLinkButton } from './DeleteLinkButton';
 
@@ -32,9 +32,12 @@ export default async function LinksPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-3 gap-4 flex-wrap">
-        <h1 className="text-2xl" style={TITLE}>
-          Short Links
-        </h1>
+        <div>
+          <p style={{ ...EYEBROW, color: C.accent, marginBottom: 4 }}>Traffic</p>
+          <h1 style={{ ...TITLE, fontWeight: 500, fontSize: 'clamp(1.625rem, 3.6vw, 2rem)', lineHeight: 1.1, letterSpacing: '-0.025em' }}>
+            Short Links
+          </h1>
+        </div>
         <Link
           href="/admin/links/new"
           className="px-4 py-2 text-sm font-semibold"
@@ -185,7 +188,7 @@ function ClickBreakdown({ counts }: { counts: ClickCounts }) {
     <div className="text-right">
       <p
         className="tabular-nums"
-        style={{ fontSize: '1.75rem', fontWeight: 600, color: C.text, letterSpacing: '-0.021em' }}
+        style={{ ...METRIC, fontSize: '2rem', lineHeight: 1.05 }}
       >
         {counts.human}
       </p>

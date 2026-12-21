@@ -1,5 +1,6 @@
 import { getPlatformComparison, getClicksByPlatform, getSplits } from '@/lib/queries';
 import { parsePeriod, periodPhrase } from '@/lib/period';
+import { FilterBar } from '@/components/overview';
 import { PeriodPicker } from '@/components/PeriodPicker';
 import { BarList, Panel, Note, PageHeader, Disclosure, type BarDatum } from '@/components/charts';
 import { DataRows, Chip, Sub, type Column } from '@/components/DataRows';
@@ -123,6 +124,8 @@ export default async function PlatformsPage({
     <div className="space-y-5">
       <PageHeader
         title="Platform Comparison"
+        eyebrow="Accounts"
+        inline
         meta={[
           { label: 'Measured', value: String(measured.length) },
           { label: 'Not integrated', value: String(unmeasured.length) },
@@ -137,7 +140,9 @@ export default async function PlatformsPage({
         chart still reads with the colour removed.
       </Disclosure>
 
-      <PeriodPicker period={period} />
+      <FilterBar toolbar>
+        <PeriodPicker period={period} bare toolbar />
+      </FilterBar>
 
       <Panel
         title="Average views to date per post"

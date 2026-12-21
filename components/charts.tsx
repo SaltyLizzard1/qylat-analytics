@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { C, CARD, EYEBROW, FIGURE, RADIUS, SERIES, TITLE, compact, markerFill, tint } from '@/lib/theme';
+import { C, METRIC, CARD, EYEBROW, FIGURE, RADIUS, SERIES, TITLE, compact, markerFill, tint } from '@/lib/theme';
 import { StatusBadge, StatusLegend } from '@/components/status';
 import { severityGood, severityWarning, severityBad } from '@/lib/severity';
 import type { Status } from '@/lib/status';
@@ -47,7 +47,7 @@ export function StatTile({
         <p style={EYEBROW}>{label}</p>
         {status !== undefined && <StatusBadge status={status} compact />}
       </div>
-      <p className="tabular-nums" style={{ ...TITLE, ...FIGURE[size] }}>
+      <p className="tabular-nums" style={{ ...FIGURE[size], ...METRIC }}>
         {value}
       </p>
       {delta && <div className={hero ? 'mt-2' : 'mt-1.5'}>{delta}</div>}
@@ -157,13 +157,13 @@ export function BarList({
                 )}
                 <span
                   className="tabular-nums"
-                  style={{ fontWeight: 600, color: C.text, fontSize: '1.1rem', letterSpacing: '-0.02em' }}
+                  style={{ fontWeight: 500, color: C.text, fontSize: '1rem' }}
                 >
                   {compact(d.value)}
                 </span>
               </span>
             </div>
-            <div style={{ height: 12 }}>
+            <div style={{ height: 5 }}>
               <div
                 style={{
                   height: '100%',

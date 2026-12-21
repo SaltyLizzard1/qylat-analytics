@@ -3,7 +3,7 @@
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { PERIOD_CHOICES, PERIOD_COOKIE, applyPeriod, type Period, type PeriodKind } from '@/lib/period';
-import { C, CARD, EYEBROW, RADIUS, shortDateTime } from '@/lib/theme';
+import { C, segment, SEGMENT_GROUP, CARD, EYEBROW, RADIUS, shortDateTime } from '@/lib/theme';
 
 /**
  * The comparison window, in the URL.
@@ -79,7 +79,7 @@ export function PeriodPicker({
         className="flex flex-wrap gap-px p-0.5"
         role="group"
         aria-label="Period"
-        style={{ background: C.page, border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}
+        style={SEGMENT_GROUP}
       >
         {PERIOD_CHOICES.map((d) => (
           <Segment
@@ -194,14 +194,7 @@ function Segment({
       onClick={onClick}
       aria-pressed={active}
       className="text-xs px-2.5 py-1"
-      style={{
-        borderRadius: RADIUS.sm,
-        background: active ? C.accentWash : 'transparent',
-        color: active ? C.accent : C.muted,
-        boxShadow: active ? `inset 0 0 0 1px rgba(114, 213, 239, 0.35)` : 'none',
-        fontWeight: 500,
-        cursor: 'pointer',
-      }}
+      style={{ ...segment(active), cursor: 'pointer' }}
     >
       {children}
     </button>
