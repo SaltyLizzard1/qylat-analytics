@@ -16,29 +16,40 @@ The two never collide, and that was measured rather than assumed.
 ### Base palette
 
 Neutrals only, all in `C` in `lib/theme.ts`. Use the tokens, never the hex.
+The interface is dark: stepped surfaces separated by hairlines, no shadows,
+small corners (`RADIUS` 4, 6 and 8px).
 
-- Page background: `C.page` `#F1F2F9`, a soft cool tint
-- Card and panel surface: `C.card` `#FFFFFF`, with `SHADOW` and no outline
-- Header: `C.header` `#DDE1F3`, a pale periwinkle, with `C.text` on it and
-  `C.onHeaderMuted` for quieter items. The selected tab is a white pill
-- Selected controls, primary buttons, the summary card: `C.ink` `#34407A`, a
-  mid indigo, text `C.onInk`. Not near-black. Checked with the validator: 16.6
-  from Instagram's purple, the closest identity hue
-- Primary text: `C.text` `#13152B`. Secondary text: `C.muted` `#474C60`
-- Insets, tracks, quiet chips: `C.neutral` `#E9EBF5`
-- Hairlines and inputs only: `C.border` `#DADDEA`
+- Page background: `C.page` `#101620`
+- Sidebar: `C.sidebar` `#161E29`, a step lighter than the page
+- Card and panel surface: `C.card` `#1B2533`, outlined by `C.border` (`CARD`)
+- Hairlines, panel edges and inputs: `C.border` `#303B49`
+- Primary text: `C.text` `#F4F2EE` (13.8 to 1 on a panel). Secondary text:
+  `C.muted` `#A7B4C6` (7.4 to 1)
+- Insets, tracks, quiet chips, hovered rows: `C.neutral` `#243041`
+- Accent: `C.accent` `#93BCD1`, also exported as `C.ink`, for selected
+  controls, primary buttons, focus rings and the current page in the sidebar,
+  with `C.onInk` `#101620` text on it. Never a data mark, never a status. The
+  brief's `#7BACC4` was 10.6 from the identity teal on the dark panel, under
+  the floor of 15; this step of the same hue is 15.8.
 
-A card sits on the tinted page, so it needs no border. Do not put a card
-inside a card, and do not outline every box.
+A card is a panel with a hairline edge. Do not put a card inside a card. The
+only raised layer is the InfoTip popover, which floats over content.
 
-A selected control is filled with ink and also carries `aria-current` or
-`aria-pressed`. An account keeps its identity dot whether selected or not.
+The executive summary (`Takeaway`, "In short") is a quiet panel with an accent
+rule in regular weight. It must not be louder than the figures it summarises.
+
+Navigation is the grouped, collapsible sidebar in `components/Sidebar.tsx`,
+inside `components/AppShell.tsx`, shared by the dashboard and admin layouts.
+A new screen is added to `NAV` in `AppShell.tsx`.
+
+A selected control is filled with the accent and also carries `aria-current`
+or `aria-pressed`. An account keeps its identity dot whether selected or not.
 
 A change against an earlier period is stated in ink with an arrow and the
 word up or down (`Delta` with `tone="neutral"`), and drawn as two bars: the
 current one solid in the series colour, the earlier one styled by
-`previousBar`: a tint of the same colour inside an outline of it. Lighter
-means earlier, not worse. Status colour is for a status
+`previousBar`: the colour mixed toward the panel inside an outline of it.
+Dimmer means earlier, not worse. Status colour is for a status
 that `lib/status.ts` returned, nothing else.
 
 **No data mark is ink, white or grey.** Bars, lines, areas and point markers
@@ -67,7 +78,7 @@ Six hues, fixed order, in `lib/theme.ts`:
 | magenta | `#E8479C` |
 | blue | `#1877F2` |
 | orange | `#E8710A` |
-| purple | `#833AB4` |
+| purple | `#9B59D0` |
 | teal | `#1A9AA3` |
 | lime | `#65A30D` |
 
@@ -116,11 +127,25 @@ Already rejected, with numbers, so they are not re-litigated:
    / Low) for things already published. Set both `label` and `shortLabel`:
    compact badges read the short one.
 
+### Dark mode validation (2026-12-21)
+
+The identity palette was re-run with `--mode dark --surface "#1B2533"`. Only
+purple failed, on contrast (2.38 to 1), and was lifted from `#833AB4` to
+`#9B59D0` in `IDENTITY` and for Instagram. The six then pass every check.
+
+Status colours in `lib/severity.ts` are light steps for the dark panel: good
+`#7DD3AC`, warning `#EBC255`, bad `#FFA0A0`. Against all six identity hues
+with `--pairs all` the closest pair is red against orange at 15.7. The
+brief's positive green `#6ABF9C` was 13.1 from teal, so a lighter step of it
+is used.
+
 ### Known and accepted
 
-The status green `#0A6B1F` and amber `#8A5A00` are 1.2 delta-E apart under
-protanopia, effectively identical. Survivable only because every badge carries
-a text label. Worth fixing if the palette is ever revisited.
+Status against status, not against identity: green and red are 2.7 apart
+under deuteranopia, and amber and red 14.3 in normal vision. Survivable only
+because every badge carries a text label (rule 1). The accent is 9.9 from
+status green; it is never a status and selected controls carry
+`aria-current` or `aria-pressed`.
 
 ## Charts
 
@@ -144,8 +169,9 @@ build time or in the browser.
 
 The dashboard is set in Inter, from the two `woff2` files in `app/fonts`
 (SIL Open Font License, copied beside them), loaded with `next/font/local` in
-`app/dashboard/layout.tsx`. `system-ui` is the fallback while it loads, and is
-still the font of the admin screens and the login page.
+`components/AppShell.tsx`, which frames the dashboard and the admin screens.
+`system-ui` is the fallback while it loads, and is still the font of the login
+page.
 
 - The dashboard's type is scoped to `.dash` in `app/globals.css`. Inside it,
   body and captions are 16px (`text-sm` and `text-base`), regular weight, line

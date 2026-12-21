@@ -25,7 +25,7 @@ export function SyncButtons() {
           value="meta"
           disabled={isPending}
           className="px-4 py-2 text-sm font-semibold disabled:opacity-50"
-          style={{ background: C.text, color: C.page, border: `1px solid ${C.text}`, borderRadius: RADIUS.sm }}
+          style={{ background: C.ink, color: C.onInk, border: `1px solid ${C.ink}`, borderRadius: RADIUS.sm }}
         >
           {isPending ? 'Syncing...' : 'Sync Facebook and Instagram'}
         </button>

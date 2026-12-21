@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { CARD, TITLE, EYEBROW, shortDateTime } from '@/lib/theme';
+import { C, CARD, TITLE, EYEBROW, shortDateTime } from '@/lib/theme';
 import { BRAND_LABEL, STATUSES, STATUS_COLOR, STATUS_LABEL, getThreads, type Thread } from '@/lib/inbox';
+import { severityWarning } from '@/lib/severity';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export default async function InboxPage() {
         <p style={EYEBROW}>Customer email</p>
         <h1 className="text-2xl" style={TITLE}>I2P Inbox</h1>
         {result.fixture && (
-          <p className="text-sm mt-2" style={{ color: '#B45309' }}>Sample data. This is a preview, not your real mail.</p>
+          <p className="text-sm mt-2" style={{ color: severityWarning.color }}>Sample data. This is a preview, not your real mail.</p>
         )}
       </div>
 
@@ -35,12 +36,12 @@ export default async function InboxPage() {
         {STATUSES.map((s) => (
           <a key={s} href={`#${s}`} style={{ ...CARD, padding: '14px 16px', textDecoration: 'none', display: 'block' }}>
             <div className="text-2xl" style={{ fontWeight: 700, color: STATUS_COLOR[s] }}>{by(s).length}</div>
-            <div className="text-xs" style={{ color: '#111111' }}>{STATUS_LABEL[s]}</div>
+            <div className="text-xs" style={{ color: C.text }}>{STATUS_LABEL[s]}</div>
           </a>
         ))}
       </div>
 
-      {threads.length === 0 && <p className="text-sm" style={{ color: '#4B5563' }}>No conversations recorded yet.</p>}
+      {threads.length === 0 && <p className="text-sm" style={{ color: C.muted }}>No conversations recorded yet.</p>}
 
       {STATUSES.map((s) => {
         const rows = by(s);
@@ -65,17 +66,17 @@ function Row({ t, first }: { t: Thread; first: boolean }) {
     <Link
       href={`/admin/inbox/${t.id}`}
       className="block px-4 py-3"
-      style={{ textDecoration: 'none', color: '#111111', borderTop: first ? 'none' : '1px solid #E5E7EB' }}
+      style={{ textDecoration: 'none', color: C.text, borderTop: first ? 'none' : `1px solid ${C.border}` }}
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-sm min-w-0 truncate" style={{ fontWeight: 600 }}>{t.subject || '(no subject)'}</span>
-        <span className="text-xs flex-shrink-0" style={{ color: '#4B5563' }}>{shortDateTime(t.last_message_at)}</span>
+        <span className="text-xs flex-shrink-0" style={{ color: C.muted }}>{shortDateTime(t.last_message_at)}</span>
       </div>
-      <div className="text-xs mt-1 min-w-0 truncate" style={{ color: '#4B5563' }}>
+      <div className="text-xs mt-1 min-w-0 truncate" style={{ color: C.muted }}>
         {BRAND_LABEL[t.brand] ?? t.brand} · {t.customer_name ? `${t.customer_name}, ` : ''}{t.customer_email}
         {t.category ? ` · ${t.category.replace(/_/g, ' ')}` : ''}
       </div>
-      {t.status_reason && <div className="text-xs mt-1" style={{ color: '#111111' }}>{t.status_reason}</div>}
+      {t.status_reason && <div className="text-xs mt-1" style={{ color: C.text }}>{t.status_reason}</div>}
     </Link>
   );
 }
@@ -84,7 +85,7 @@ function Notice({ title, body }: { title: string; body: string }) {
   return (
     <div style={{ ...CARD, padding: '20px' }}>
       <h1 className="text-lg mb-2" style={TITLE}>{title}</h1>
-      <p className="text-sm" style={{ color: '#111111' }}>{body}</p>
+      <p className="text-sm" style={{ color: C.text }}>{body}</p>
     </div>
   );
 }

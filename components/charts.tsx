@@ -70,7 +70,7 @@ export function StatTile({
 export function SectionHeading({ children, note }: { children: React.ReactNode; note?: string }) {
   return (
     <div className="pt-4">
-      <h2 style={{ ...TITLE, fontSize: '1.2rem', lineHeight: 1.2 }}>{children}</h2>
+      <h2 style={{ ...TITLE, fontSize: '1.125rem', lineHeight: 1.25 }}>{children}</h2>
       {note && (
         <p className="text-xs mt-0.5" style={{ color: C.muted }}>
           {note}
@@ -445,9 +445,9 @@ export function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="p-5" style={CARD}>
+    <section className="p-4 sm:p-5" style={CARD}>
       <div className="flex items-start justify-between gap-3 mb-1">
-        <h2 style={{ ...TITLE, fontSize: '1.15rem', lineHeight: 1.25 }}>{title}</h2>
+        <h2 style={{ ...TITLE, fontSize: '1.0625rem', lineHeight: 1.3 }}>{title}</h2>
         {status !== undefined && <StatusBadge status={status} />}
       </div>
       {description && (
@@ -507,10 +507,10 @@ export function Disclosure({
       <div
         className="text-xs leading-relaxed mt-2 px-3 py-2.5"
         style={{
-          background: C.card,
+          background: C.neutral,
           color: C.muted,
           borderRadius: RADIUS.md,
-          boxShadow: CARD.boxShadow,
+          border: `1px solid ${C.border}`,
           maxWidth: '72ch',
         }}
       >
@@ -557,22 +557,27 @@ export function PageHeader({
     <div>
       <h1
         className={meta?.length || lead ? 'mb-2' : ''}
-        style={{ ...TITLE, fontWeight: 600, fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', lineHeight: 1.1 }}
+        style={{ ...TITLE, fontWeight: 600, fontSize: 'clamp(1.5rem, 4vw, 1.875rem)', lineHeight: 1.15 }}
       >
         {title}
       </h1>
       {meta && meta.length > 0 && (
-        <dl className="flex flex-wrap items-center gap-1.5">
-          {meta.map((m) => (
+        // Data freshness: one quiet strip of label and value pairs, divided by
+        // hairlines, so it reads as facts about the data rather than as buttons.
+        <dl
+          className="inline-flex flex-wrap items-stretch"
+          style={{ border: `1px solid ${C.border}`, borderRadius: RADIUS.md, background: C.card }}
+        >
+          {meta.map((m, i) => (
             <div
               key={m.label}
-              className="flex items-baseline gap-1.5 px-2.5 py-1"
-              style={{ background: C.card, borderRadius: RADIUS.pill, boxShadow: '0 1px 2px rgba(19, 21, 43, 0.06)' }}
+              className="flex items-baseline gap-1.5 px-3 py-1.5"
+              style={{ borderLeft: i === 0 ? 'none' : `1px solid ${C.border}` }}
             >
               <dt className="text-xs" style={{ color: C.muted }}>
                 {m.label}
               </dt>
-              <dd className="text-xs tabular-nums" style={{ color: C.text, fontWeight: 600 }}>
+              <dd className="text-xs tabular-nums" style={{ color: C.text, fontWeight: 500 }}>
                 {m.value}
               </dd>
             </div>

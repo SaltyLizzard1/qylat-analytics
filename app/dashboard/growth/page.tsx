@@ -151,9 +151,9 @@ export default async function GrowthPage({
                 href="/admin/posts"
                 className="inline-block px-4 py-2 text-sm font-semibold"
                 style={{
-                  background: C.text,
+                  background: C.ink,
                   color: C.onInk,
-                  border: `1px solid ${C.text}`,
+                  border: `1px solid ${C.ink}`,
                   borderRadius: '6px',
                   textDecoration: 'none',
                 }}

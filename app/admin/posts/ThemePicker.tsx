@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react';
 import { setPostTheme, type SetThemeState } from './actions';
 import { PILLARS } from '@/lib/pillars';
 import { C, RADIUS } from '@/lib/theme';
+import { severityBad } from '@/lib/severity';
 
 const initialState: SetThemeState = { status: 'idle' };
 
@@ -93,9 +94,9 @@ export function ThemePicker({
           disabled={isPending}
           className="text-xs px-2.5 py-1.5 flex-shrink-0 disabled:opacity-50"
           style={{
-            background: C.text,
+            background: C.ink,
             color: C.onInk,
-            border: `1px solid ${C.text}`,
+            border: `1px solid ${C.ink}`,
             borderRadius: RADIUS.sm,
           }}
         >
@@ -108,7 +109,7 @@ export function ThemePicker({
           </span>
         )}
         {state.status === 'error' && (
-          <span className="text-xs flex-shrink-0" style={{ color: '#B00020' }}>
+          <span className="text-xs flex-shrink-0" style={{ color: severityBad.color }}>
             {state.message}
           </span>
         )}

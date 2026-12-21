@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { disconnectYouTube, type DisconnectState } from './actions';
 import { severityBad } from '@/lib/severity';
+import { C } from '@/lib/theme';
 
 export function Disconnect() {
   const [state, action, pending] = useActionState<DisconnectState, FormData>(disconnectYouTube, { status: 'idle' });
@@ -17,7 +18,7 @@ export function Disconnect() {
           type="submit"
           disabled={pending}
           className="px-3 py-1.5 rounded text-sm"
-          style={{ border: '1px solid #D0D0D0', background: '#FFFFFF', color: '#111111', fontWeight: 500 }}
+          style={{ border: `1px solid ${C.border}`, background: C.card, color: C.text, fontWeight: 500 }}
         >
           {pending ? 'Disconnecting' : 'Disconnect'}
         </button>

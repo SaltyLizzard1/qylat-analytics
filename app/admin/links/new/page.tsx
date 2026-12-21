@@ -8,6 +8,7 @@ import { generateSlug } from '@/lib/utm';
 import { severityGood, severityBad } from '@/lib/severity';
 import { BASE_URL } from '@/lib/config';
 import { PILLARS } from '@/lib/pillars';
+import { C } from '@/lib/theme';
 
 const PLATFORMS = ['instagram', 'facebook', 'tiktok', 'youtube'] as const;
 const FORMATS: Record<string, string[]> = {
@@ -25,9 +26,9 @@ const CTAS = [
 ];
 
 const FIELD = {
-  background: '#FFFFFF',
-  border: '1px solid #D0D0D0',
-  color: '#111111',
+  background: C.card,
+  border: `1px solid ${C.border}`,
+  color: C.text,
   borderRadius: '0.375rem',
   padding: '0.75rem 1rem',
   width: '100%',
@@ -60,17 +61,17 @@ function LinkForm({ onReset }: { onReset: () => void }) {
   return (
     <div>
       <div className="flex items-center gap-3 mb-7">
-        <Link href="/admin/links" style={{ color: '#111111', textDecoration: 'underline', fontSize: '0.875rem' }}>
+        <Link href="/admin/links" style={{ color: C.text, textDecoration: 'underline', fontSize: '0.875rem' }}>
           Back to All Links
         </Link>
-        <h1 className="text-2xl" style={{ fontWeight: 600, color: '#111111' }}>
+        <h1 className="text-2xl" style={{ fontWeight: 600, color: C.text }}>
           New Link
         </h1>
       </div>
 
       <form action={formAction} className="space-y-5">
         <div>
-          <label className="block text-xs uppercase tracking-widest mb-2" style={{ color: '#555555' }}>
+          <label className="block text-xs uppercase tracking-widest mb-2" style={{ color: C.muted }}>
             Platform
           </label>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -80,8 +81,8 @@ function LinkForm({ onReset }: { onReset: () => void }) {
                 className="flex items-center justify-center py-3 rounded-lg cursor-pointer text-sm font-medium"
                 style={
                   platform === p
-                    ? { background: '#111111', color: '#FFFFFF', border: '1px solid #111111' }
-                    : { background: '#FFFFFF', color: '#555555', border: '1px solid #D0D0D0' }
+                    ? { background: C.ink, color: C.onInk, border: `1px solid ${C.ink}` }
+                    : { background: C.card, color: C.muted, border: `1px solid ${C.border}` }
                 }
               >
                 <input
@@ -103,7 +104,7 @@ function LinkForm({ onReset }: { onReset: () => void }) {
         </div>
 
         <div>
-          <label className="block text-xs uppercase tracking-widest mb-2" style={{ color: '#555555' }}>
+          <label className="block text-xs uppercase tracking-widest mb-2" style={{ color: C.muted }}>
             Format
           </label>
           <div className="flex flex-wrap gap-2">
@@ -113,8 +114,8 @@ function LinkForm({ onReset }: { onReset: () => void }) {
                 className="flex items-center justify-center px-4 py-2 rounded-lg cursor-pointer text-sm font-medium"
                 style={
                   format === f
-                    ? { background: '#111111', color: '#FFFFFF', border: '1px solid #111111' }
-                    : { background: '#FFFFFF', color: '#555555', border: '1px solid #D0D0D0' }
+                    ? { background: C.ink, color: C.onInk, border: `1px solid ${C.ink}` }
+                    : { background: C.card, color: C.muted, border: `1px solid ${C.border}` }
                 }
               >
                 <input
@@ -132,7 +133,7 @@ function LinkForm({ onReset }: { onReset: () => void }) {
         </div>
 
         <div>
-          <label className="block text-xs uppercase tracking-widest mb-2" style={{ color: '#555555' }}>
+          <label className="block text-xs uppercase tracking-widest mb-2" style={{ color: C.muted }}>
             CTA Destination
           </label>
           <select name="cta_type" style={FIELD}>
@@ -144,9 +145,9 @@ function LinkForm({ onReset }: { onReset: () => void }) {
         </div>
 
         <div>
-          <label className="block text-xs uppercase tracking-widest mb-2" style={{ color: '#555555' }}>
+          <label className="block text-xs uppercase tracking-widest mb-2" style={{ color: C.muted }}>
             Content Theme
-            <span className="ml-2 normal-case" style={{ color: '#555555' }}>
+            <span className="ml-2 normal-case" style={{ color: C.muted }}>
               (pick a pillar, so this link joins to the matching post)
             </span>
           </label>
@@ -167,8 +168,8 @@ function LinkForm({ onReset }: { onReset: () => void }) {
                   className="px-3 py-1.5 rounded-lg text-xs font-medium"
                   style={
                     active
-                      ? { background: '#111111', color: '#FFFFFF', border: '1px solid #111111' }
-                      : { background: '#FFFFFF', color: '#555555', border: '1px solid #D0D0D0' }
+                      ? { background: C.ink, color: C.onInk, border: `1px solid ${C.ink}` }
+                      : { background: C.card, color: C.muted, border: `1px solid ${C.border}` }
                   }
                 >
                   {p.label}
@@ -187,7 +188,7 @@ function LinkForm({ onReset }: { onReset: () => void }) {
         </div>
 
         <div>
-          <label className="block text-xs uppercase tracking-widest mb-2" style={{ color: '#555555' }}>
+          <label className="block text-xs uppercase tracking-widest mb-2" style={{ color: C.muted }}>
             Destination URL
           </label>
           <input
@@ -201,18 +202,18 @@ function LinkForm({ onReset }: { onReset: () => void }) {
 
         <div
           className="rounded-lg p-4 space-y-3"
-          style={{ background: '#F2F2F2', border: '1px solid #D0D0D0' }}
+          style={{ background: C.neutral, border: `1px solid ${C.border}` }}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs uppercase tracking-widest" style={{ color: '#555555' }}>
+            <span className="text-xs uppercase tracking-widest" style={{ color: C.muted }}>
               Your short link
             </span>
-            <code className="text-sm break-all" style={{ color: '#111111' }}>
+            <code className="text-sm break-all" style={{ color: C.text }}>
               {BASE_URL}/{previewSlug}
             </code>
           </div>
           <div>
-            <label className="block text-xs mb-1" style={{ color: '#555555' }}>
+            <label className="block text-xs mb-1" style={{ color: C.muted }}>
               Custom slug (leave blank to auto-generate)
             </label>
             <input
@@ -237,9 +238,9 @@ function LinkForm({ onReset }: { onReset: () => void }) {
           disabled={isPending}
           className="w-full py-3.5 rounded-lg font-semibold tracking-wide transition-opacity disabled:opacity-50"
           style={{
-            background: '#111111',
-            border: '1px solid #111111',
-            color: '#FFFFFF',
+            background: C.ink,
+            border: `1px solid ${C.ink}`,
+            color: C.onInk,
             fontSize: '0.95rem',
           }}
         >
@@ -276,20 +277,20 @@ function SuccessView({
         >
           Link created
         </div>
-        <h1 className="text-2xl" style={{ fontWeight: 600, color: '#111111' }}>
+        <h1 className="text-2xl" style={{ fontWeight: 600, color: C.text }}>
           Ready to post
         </h1>
       </div>
 
       <div
         className="rounded-lg p-5 mb-4"
-        style={{ background: '#FFFFFF', border: '1px solid #D0D0D0' }}
+        style={{ background: C.card, border: `1px solid ${C.border}` }}
       >
-        <p className="text-xs uppercase tracking-widest mb-3" style={{ color: '#555555' }}>
+        <p className="text-xs uppercase tracking-widest mb-3" style={{ color: C.muted }}>
           Your short link
         </p>
         <div className="flex items-center gap-3">
-          <code className="text-base flex-1 min-w-0 break-all" style={{ color: '#111111' }}>
+          <code className="text-base flex-1 min-w-0 break-all" style={{ color: C.text }}>
             {shortUrl}
           </code>
           <CopyButton text={shortUrl} label="Copy" />
@@ -298,16 +299,16 @@ function SuccessView({
 
       <div
         className="rounded-lg p-5 mb-6"
-        style={{ background: '#F2F2F2', border: '1px solid #D0D0D0' }}
+        style={{ background: C.neutral, border: `1px solid ${C.border}` }}
       >
-        <p className="text-xs uppercase tracking-widest mb-3" style={{ color: '#555555' }}>
+        <p className="text-xs uppercase tracking-widest mb-3" style={{ color: C.muted }}>
           UTMs applied automatically
         </p>
         <div className="space-y-1.5">
           {Object.entries(utmParams).map(([key, val]) => (
             <div key={key} className="flex gap-3 text-sm">
-              <code className="flex-shrink-0" style={{ color: '#555555' }}>{key}</code>
-              <code style={{ color: '#111111' }}>{val}</code>
+              <code className="flex-shrink-0" style={{ color: C.muted }}>{key}</code>
+              <code style={{ color: C.text }}>{val}</code>
             </div>
           ))}
         </div>
@@ -319,9 +320,9 @@ function SuccessView({
           onClick={onReset}
           className="flex-1 py-3 text-center rounded-lg text-sm font-semibold"
           style={{
-            background: '#111111',
-            color: '#FFFFFF',
-            border: '1px solid #111111',
+            background: C.ink,
+            color: C.onInk,
+            border: `1px solid ${C.ink}`,
           }}
         >
           Create another
@@ -329,7 +330,7 @@ function SuccessView({
         <Link
           href="/admin/links"
           className="flex-1 py-3 text-center rounded-lg text-sm"
-          style={{ border: '1px solid #D0D0D0', color: '#111111', textDecoration: 'none' }}
+          style={{ border: `1px solid ${C.border}`, color: C.text, textDecoration: 'none' }}
         >
           View all links
         </Link>

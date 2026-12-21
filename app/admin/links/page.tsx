@@ -39,9 +39,9 @@ export default async function LinksPage() {
           href="/admin/links/new"
           className="px-4 py-2 text-sm font-semibold"
           style={{
-            background: C.text,
-            color: C.card,
-            border: `1px solid ${C.text}`,
+            background: C.ink,
+            color: C.onInk,
+            border: `1px solid ${C.ink}`,
             borderRadius: RADIUS.md,
             textDecoration: 'none',
           }}
@@ -99,9 +99,9 @@ function EmptyState() {
         href="/admin/links/new"
         className="px-5 py-2.5 text-sm font-semibold"
         style={{
-          background: C.text,
-          color: C.card,
-          border: `1px solid ${C.text}`,
+          background: C.ink,
+          color: C.onInk,
+          border: `1px solid ${C.ink}`,
           borderRadius: RADIUS.md,
           textDecoration: 'none',
         }}

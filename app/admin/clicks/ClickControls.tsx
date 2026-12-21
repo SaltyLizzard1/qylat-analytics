@@ -122,7 +122,7 @@ export function ReclassifyButton({ stale }: { stale: number }) {
         className="px-3 py-1.5 text-sm font-medium transition-opacity disabled:opacity-50"
         style={
           stale > 0
-            ? { background: C.text, color: C.card, border: `1px solid ${C.text}`, borderRadius: RADIUS.sm }
+            ? { background: C.ink, color: C.onInk, border: `1px solid ${C.ink}`, borderRadius: RADIUS.sm }
             : buttonBase
         }
         title="Recompute every click's classification from its stored user agent, using the current rules"

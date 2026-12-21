@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { severityGood } from '@/lib/severity';
+import { C } from '@/lib/theme';
 
 export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -19,7 +20,7 @@ export function CopyButton({ text, label = 'Copy' }: { text: string; label?: str
       style={
         copied
           ? severityGood
-          : { background: '#F2F2F2', color: '#111111', border: '1px solid #D0D0D0' }
+          : { background: C.neutral, color: C.text, border: `1px solid ${C.border}` }
       }
     >
       {copied ? 'Copied!' : label}

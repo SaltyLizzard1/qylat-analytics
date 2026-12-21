@@ -195,7 +195,7 @@ export function MetricCard({
   const words = value.length > 9;
   return (
     <div className={`relative px-4 pt-3.5 overflow-hidden ${href ? 'lift pb-9' : 'pb-4'}`} style={CARD}>
-      {accent && <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, background: accent }} />}
+      {accent && <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: accent }} />}
       <div className="flex items-start justify-between gap-2 mb-1.5">
         <p style={EYEBROW}>{label}</p>
         {info && <InfoTip text={info} about={label.toLowerCase()} />}
@@ -408,7 +408,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
         borderRadius: RADIUS.pill,
         color: C.text,
         background: C.card,
-        boxShadow: CARD.boxShadow,
+        border: `1px solid ${C.border}`,
         textDecoration: 'none',
         fontWeight: 600,
       }}

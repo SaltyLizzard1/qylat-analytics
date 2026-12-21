@@ -13,6 +13,9 @@
  *   INBOX_FIXTURE=1          show built-in sample data instead, for local preview before the tables exist
  */
 
+import { C } from '@/lib/theme';
+import { severityBad, severityGood, severityWarning } from '@/lib/severity';
+
 export const STATUSES = ['needs_attention', 'failed', 'processing', 'received', 'replied'] as const;
 export type ThreadStatus = (typeof STATUSES)[number];
 
@@ -25,12 +28,14 @@ export const STATUS_LABEL: Record<ThreadStatus, string> = {
 };
 
 // Colour supports the word, it never replaces it.
+// Status hues come from lib/severity.ts. States that are not a status take
+// the base palette's text tones.
 export const STATUS_COLOR: Record<ThreadStatus, string> = {
-  needs_attention: '#B45309',
-  failed: '#B91C1C',
-  processing: '#1D4ED8',
-  received: '#4B5563',
-  replied: '#15803D',
+  needs_attention: severityWarning.color,
+  failed: severityBad.color,
+  processing: C.accent,
+  received: C.muted,
+  replied: severityGood.color,
 };
 
 export type Thread = {

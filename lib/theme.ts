@@ -4,50 +4,64 @@ import { DASHBOARD_TZ } from '@/lib/period';
  * The base palette. Neutrals only: no hue here says anything about a platform
  * or about how something is doing.
  *
- * The page is a soft cool tint and the cards on it are white, so a card reads
- * as a surface without an outline. The header is a deep ink. Colour that means
- * something still comes from two places only: status from lib/severity.ts and
- * identity from the IDENTITY palette below.
+ * A dark, low-glare frame: a near-black page, a slightly lighter sidebar, and
+ * panels a step lighter again, each separated by a hairline border rather than
+ * a shadow. Colour that means something still comes from two places only:
+ * status from lib/severity.ts and identity from the IDENTITY palette below.
+ *
+ * Contrast, measured with the dataviz validator's contrast(): primary text is
+ * 13.8 to 1 on a panel and secondary text 7.4 to 1.
  */
 export const C = {
   /** Page background. */
-  page: '#F1F2F9',
+  page: '#101620',
+  /** The navigation sidebar, a step lighter than the page. */
+  sidebar: '#161E29',
   /** Card and panel surface. */
-  card: '#FFFFFF',
-  /** Hairline for dividers and inputs. Not for outlining every card. */
-  border: '#DADDEA',
-  text: '#13152B',
-  /** Secondary text: a dark grey, 8.4 to 1 on a white card. */
-  muted: '#474C60',
-  /** Insets, tracks and quiet chips. */
-  neutral: '#E9EBF5',
+  card: '#1B2533',
+  /** Hairline for panel edges, dividers and inputs. */
+  border: '#303B49',
+  /** Primary text. 13.8 to 1 on a panel. */
+  text: '#F4F2EE',
+  /** Secondary text. 7.4 to 1 on a panel. */
+  muted: '#A7B4C6',
+  /** Insets, tracks, quiet chips and hovered rows: a step above the panel. */
+  neutral: '#243041',
   /**
-   * Selected controls, primary buttons and the summary card. A mid indigo,
-   * not near-black. Checked against the identity palette with the validator:
-   * 16.6 from Instagram's purple in normal vision, the closest hue, so a
-   * button is not mistaken for an account.
+   * The interface accent: selected controls, primary buttons, focus rings and
+   * the current page in the sidebar. Never a data mark and never a status.
+   *
+   * The brief's starting accent was #7BACC4. Run through the validator on the
+   * dark panel it sat 10.6 from the identity teal, under the normal-vision
+   * floor of 15, so a selected control could read as TikTok or the Profile.
+   * This is the same hue a step lighter: 15.8 from teal, 24.2 from the
+   * Facebook blue, and 9.4 to 1 on a panel.
    */
-  ink: '#34407A',
+  accent: '#93BCD1',
+  /** Selected controls and primary buttons. The accent, under its old name. */
+  ink: '#93BCD1',
   /** A raised surface on ink. */
-  inkRaised: '#465290',
-  /** Text on ink. 9.6 to 1. */
-  onInk: '#FFFFFF',
-  /** Secondary text on ink. 6.7 to 1 on ink. */
-  onInkMuted: '#D5D8EE',
-  /** The header: a pale periwinkle, a shade deeper than the page it frames. */
-  header: '#DDE1F3',
-  /** Secondary text on the header. 6.5 to 1. */
-  onHeaderMuted: '#454B66',
+  inkRaised: '#A9CCDE',
+  /** Text on ink: the page colour, 9.7 to 1 on the accent. */
+  onInk: '#101620',
+  /** Secondary text on ink. */
+  onInkMuted: '#2A3646',
+  /** The frame around the content: the sidebar. */
+  header: '#161E29',
+  /** Secondary text on the frame. */
+  onHeaderMuted: '#A7B4C6',
 } as const;
 
-/** Depth comes from this shadow and the tinted page, not from an outline. */
-export const SHADOW = '0 1px 2px rgba(19, 21, 43, 0.06), 0 6px 20px rgba(19, 21, 43, 0.06)';
+/** Depth comes from the border and the stepped surfaces, not from a shadow. */
+export const SHADOW = 'none';
 
-export const RADIUS = { sm: '8px', md: '12px', lg: '18px', pill: '999px' } as const;
+/** Restrained corners: enough to soften an edge, not enough to make a bubble. */
+export const RADIUS = { sm: '4px', md: '6px', lg: '8px', pill: '999px' } as const;
 
 export const CARD = {
   background: C.card,
   borderRadius: RADIUS.lg,
+  border: `1px solid ${C.border}`,
   boxShadow: SHADOW,
 } as const;
 
@@ -181,7 +195,7 @@ export const PLATFORM_LABEL: Record<string, string> = {
  * colour alone.
  */
 export const PLATFORM_COLOR: Record<string, string> = {
-  instagram: '#833AB4',
+  instagram: '#9B59D0',
   facebook: '#1877F2',
   // The palette's teal, shared with TikTok. The two never meet on a chart:
   // TikTok has no post data to plot, and the profile appears only where the
@@ -225,7 +239,9 @@ export const IDENTITY = {
   magenta: '#E8479C',
   blue: '#1877F2',
   orange: '#E8710A',
-  purple: '#833AB4',
+  // Lifted from #833AB4 for the dark panel, where the original sat at 2.38
+  // to 1. This step passes all five checks on #1B2533 in this order.
+  purple: '#9B59D0',
   teal: '#1A9AA3',
   lime: '#65A30D',
 } as const;
@@ -264,35 +280,41 @@ export const SERIES_ORDER = [
   IDENTITY.lime,
 ] as const;
 
-/** A colour mixed toward white. Opaque, so it looks the same on any surface. */
-export function lighten(hex: string, amount: number): string {
+/** A colour mixed toward another. Opaque, so it looks the same on any surface. */
+export function mix(hex: string, target: string, amount: number): string {
   const n = parseInt(hex.slice(1), 16);
-  const mix = (c: number) => Math.round(c + (255 - c) * amount);
-  const r = mix((n >> 16) & 255);
-  const g = mix((n >> 8) & 255);
-  const b = mix(n & 255);
-  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+  const t = parseInt(target.slice(1), 16);
+  const ch = (shift: number) => {
+    const c = (n >> shift) & 255;
+    return Math.round(c + (((t >> shift) & 255) - c) * amount);
+  };
+  return `#${[ch(16), ch(8), ch(0)].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** A colour mixed toward white. */
+export function lighten(hex: string, amount: number): string {
+  return mix(hex, '#FFFFFF', amount);
 }
 
 /**
- * The earlier period beside the current one: a tint of the same series colour
- * inside an outline of the colour itself. The tint says "same series", the
- * outline keeps the bar's edge at the series colour's full contrast, so the
- * bar is plainly there on a white card. Lighter means earlier, never worse,
- * and the bar is always printed with its own name and figure.
+ * The earlier period beside the current one: the series colour mixed toward
+ * the panel, inside an outline of the colour itself. The mix says "same
+ * series", the outline keeps the bar's edge at the series colour's full
+ * contrast. Dimmer means earlier, never worse, and the bar is always printed
+ * with its own name and figure.
  */
 export function previousTint(hex: string): string {
-  return lighten(hex, 0.4);
+  return mix(hex, C.card, 0.6);
 }
 
-/** The style of an earlier-period bar: tinted fill, outlined in the series colour. */
+/** The style of an earlier-period bar: dimmed fill, outlined in the series colour. */
 export function previousBar(hex: string): { background: string; boxShadow: string } {
   return { background: previousTint(hex), boxShadow: `inset 0 0 0 2px ${hex}` };
 }
 
-/** The pale centre of a point marker, inside an outline of the series colour. */
+/** The dark centre of a point marker, inside an outline of the series colour. */
 export function markerFill(hex: string): string {
-  return lighten(hex, 0.82);
+  return mix(hex, C.card, 0.8);
 }
 
 /** Format identity. Distinct slots from the platforms, so the two never clash. */

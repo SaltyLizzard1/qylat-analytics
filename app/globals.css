@@ -15,9 +15,12 @@
 }
 
 /* The same values as C.page and C.text in lib/theme.ts. */
+:root {
+  color-scheme: dark;
+}
 body {
-  background-color: #F1F2F9;
-  color: #13152B;
+  background-color: #101620;
+  color: #F4F2EE;
   font-family: system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -74,10 +77,26 @@ body {
 /* Every link and control shows where the keyboard is. */
 a:focus-visible,
 button:focus-visible,
-summary:focus-visible {
-  outline: 2px solid #13152B;
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  /* C.accent */
+  outline: 2px solid #93BCD1;
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 4px;
+}
+
+/* Native inputs on the dark surfaces, unless a screen styles its own. */
+input,
+select,
+textarea {
+  background-color: #1B2533;
+  color: #F4F2EE;
+  border-color: #303B49;
+}
+::placeholder {
+  color: #7D8A9C;
 }
 
 /* A clickable chart mark answers the pointer, so it reads as a target. */
@@ -87,21 +106,23 @@ svg a.mark:focus-visible .bar {
 }
 svg a.mark:hover .hit,
 svg a.mark:focus-visible .hit {
-  fill: rgba(19, 21, 43, 0.05);
+  fill: rgba(244, 242, 238, 0.05);
 }
 .row-link {
   transition: background-color 120ms ease;
 }
 .row-link:hover {
-  background-color: #E9EBF5;
+  /* C.neutral */
+  background-color: #243041;
 }
+/* A card that is a link answers the pointer with its edge, not with a float. */
 .lift {
-  transition: box-shadow 140ms ease, transform 140ms ease;
+  transition: border-color 120ms ease, background-color 120ms ease;
 }
 .lift:hover,
 .lift:focus-within {
-  box-shadow: 0 2px 4px rgba(19, 21, 43, 0.08), 0 12px 28px rgba(19, 21, 43, 0.12);
-  transform: translateY(-1px);
+  border-color: #4A5A6E !important;
+  background-color: #1F2A39 !important;
 }
 details > summary {
   list-style: none;
@@ -123,6 +144,31 @@ details > summary::-webkit-details-marker {
 [id^="post-"]:target,
 [id^="format-"]:target,
 [data-target] {
-  outline: 3px solid #13152B;
+  outline: 2px solid #93BCD1;
   outline-offset: 2px;
+}
+
+/*
+  The app shell: a sidebar beside the content on wide screens, a drawer under
+  a top bar on narrow ones. See components/AppShell.tsx.
+*/
+.shell-nav-link {
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.shell-nav-link:hover {
+  background-color: #1F2937;
+  color: #F4F2EE;
+}
+.dash ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.dash ::-webkit-scrollbar-thumb {
+  background: #303B49;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.dash ::-webkit-scrollbar-track {
+  background: transparent;
 }

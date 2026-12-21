@@ -63,15 +63,15 @@ export function DataRows<T>({
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 mt-2">
+        {/* Rows divided by hairlines, like a table, rather than one box each. */}
+        <div className="flex flex-col">
           {rows.map((row, i) => (
             <div
               key={keyOf(row, i)}
-              className="grid gap-3 items-center px-3 py-2.5"
+              className="row-link grid gap-3 items-center px-3 py-2.5"
               style={{
                 gridTemplateColumns: template,
-                background: C.neutral,
-                borderRadius: RADIUS.md,
+                borderBottom: i === rows.length - 1 ? 'none' : `1px solid ${C.border}`,
               }}
             >
               {columns.map((c) => (

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { C, RADIUS, SHADOW } from '@/lib/theme';
+import { C, RADIUS } from '@/lib/theme';
 
 /**
  * An explanation that stays out of the way until asked for.
@@ -55,7 +55,7 @@ export function InfoTip({ text, about }: { text: string; about?: string }) {
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+        className="inline-flex items-center justify-center"
         style={{
           // 24px is the smallest target that is comfortable to tap.
           width: 24,
@@ -90,11 +90,12 @@ export function InfoTip({ text, about }: { text: string; about?: string }) {
           role="note"
           className="fixed inset-x-3 bottom-3 sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 flex items-start gap-2 text-xs leading-relaxed text-left"
           style={{
-            background: C.card,
+            background: C.neutral,
             color: C.text,
-            border: `1px solid ${C.text}`,
+            border: `1px solid ${C.border}`,
             borderRadius: RADIUS.md,
-            boxShadow: SHADOW,
+            // The one raised layer in the interface: it floats over the content.
+            boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
             padding: '0.7rem 0.75rem',
             textTransform: 'none',
             letterSpacing: 'normal',
@@ -109,7 +110,7 @@ export function InfoTip({ text, about }: { text: string; about?: string }) {
               setOpen(false);
               button.current?.focus();
             }}
-            className="inline-flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+            className="inline-flex items-center justify-center"
             style={{
               width: 24,
               height: 24,

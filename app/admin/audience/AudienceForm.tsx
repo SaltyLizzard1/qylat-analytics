@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { saveAudienceEntry, deleteAudienceEntry, type AudienceEntryState } from './actions';
 import { C } from '@/lib/theme';
+import { severityBad } from '@/lib/severity';
 
 const initialState: AudienceEntryState = { status: 'idle' };
 
@@ -66,7 +67,7 @@ export function AudienceForm({
       </div>
 
       {state.status === 'error' && (
-        <p className="text-sm" style={{ color: '#B00020' }}>
+        <p className="text-sm" style={{ color: severityBad.color }}>
           {state.message}
         </p>
       )}
@@ -80,7 +81,7 @@ export function AudienceForm({
         type="submit"
         disabled={isPending}
         className="w-full py-2.5 rounded-lg text-sm font-semibold disabled:opacity-50"
-        style={{ background: C.text, color: C.onInk, border: `1px solid ${C.text}` }}
+        style={{ background: C.ink, color: C.onInk, border: `1px solid ${C.ink}` }}
       >
         {isPending ? 'Saving...' : 'Save entry'}
       </button>
@@ -98,12 +99,12 @@ export function DeleteEntryButton({ id }: { id: number }) {
         type="submit"
         disabled={isPending}
         className="text-xs px-2 py-1 rounded disabled:opacity-50"
-        style={{ background: C.card, color: '#B00020', border: '1px solid #B00020' }}
+        style={{ background: C.card, color: severityBad.color, border: severityBad.border }}
       >
         {isPending ? '...' : 'Delete'}
       </button>
       {state.status === 'error' && (
-        <span className="text-xs ml-2" style={{ color: '#B00020' }}>
+        <span className="text-xs ml-2" style={{ color: severityBad.color }}>
           {state.message}
         </span>
       )}

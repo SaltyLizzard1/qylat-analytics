@@ -30,23 +30,33 @@ import {
  * the posts behind it.
  */
 
-/** One or two plain sentences of fact about the window, with how they were chosen behind the "i". */
+/**
+ * One or two plain sentences of fact about the window, with how they were
+ * chosen behind the "i".
+ *
+ * Deliberately quiet: a panel-coloured row with an accent rule, regular
+ * weight, the same size as body text. It used to be a filled ink banner in
+ * semibold, which made a summary of the figures louder than the figures. The
+ * sentences are unchanged.
+ */
 export function Takeaway({ sentences, how }: { sentences: string[]; how: string }) {
   if (sentences.length === 0) return null;
   return (
-    <section className="relative px-4 py-3.5 overflow-hidden" style={{ ...CARD, background: C.ink }}>
-      <div className="flex items-start justify-between gap-3">
-        <p style={{ ...EYEBROW, color: C.onInkMuted }}>In short</p>
-        <span style={{ background: C.onInk, borderRadius: RADIUS.pill, lineHeight: 0 }}>
-          <InfoTip text={how} about="how this summary is chosen" />
-        </span>
+    <section
+      className="relative pl-4 pr-3 py-3 flex items-start gap-3"
+      style={{ ...CARD, boxShadow: `inset 2px 0 0 ${C.accent}` }}
+    >
+      <div className="flex-1 min-w-0">
+        <p style={EYEBROW}>In short</p>
+        <p className="mt-1 text-sm" style={{ color: C.text, lineHeight: 1.55, fontWeight: 400, maxWidth: '78ch' }}>
+          {sentences.join(' ')}
+        </p>
       </div>
-      <p className="mt-1" style={{ color: C.onInk, fontSize: '1.05rem', lineHeight: 1.45, fontWeight: 600, maxWidth: '75ch' }}>
-        {sentences.join(' ')}
-      </p>
+      <InfoTip text={how} about="how this summary is chosen" />
     </section>
   );
 }
+
 
 /**
  * A follower trend at word size. No axis, so the two ends are printed beside
